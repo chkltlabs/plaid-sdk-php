@@ -40,6 +40,10 @@ composer require chkltlabs/plaid-sdk-php
 
 > **Migrating from 1.x?** The original [`tomorrow-ideas/plaid-sdk-php`](https://packagist.org/packages/tomorrow-ideas/plaid-sdk-php) package is abandoned. See [UPGRADE.md](UPGRADE.md) for the 2.0 migration guide.
 
+### Planning for 3.0
+
+Review the [3.0 release plan](docs/3.0-release-plan.md) and [2.1 to 3.0 migration guide](docs/migration-to-3.0.md). The 3.0 API is a proposal. The examples below describe the current 2.x SDK.
+
 ## Configuration
 
 Instantiate the Plaid client class with your credentials.
