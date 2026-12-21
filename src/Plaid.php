@@ -41,8 +41,9 @@ final readonly class Plaid
 		?ClientInterface $httpClient = null,
 		?RequestFactoryInterface $requestFactory = null,
 		?StreamFactoryInterface $streamFactory = null,
+		int $verificationTimeout = 5,
 	) {
-		$api = new ApiClient($clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory);
+		$api = new ApiClient($clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory, $verificationTimeout);
 
 		$this->api = new Generated\Api($api);
 		$this->accounts = new Resources\Accounts($api);

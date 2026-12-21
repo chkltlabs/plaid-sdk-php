@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use ChkltLabs\Plaid\Environment;
+use ChkltLabs\Plaid\Internal\WebhookDecoder;
+use ChkltLabs\Plaid\Generated\WebhookMap;
+use ChkltLabs\Plaid\Webhooks\UnknownWebhook;
 use ChkltLabs\Plaid\Generated\Api;
 use ChkltLabs\Plaid\Plaid;
 use Nimbly\Capsule\Response;
@@ -158,3 +161,49 @@ foreach ($shortcuts as $name => $shortcut) {
 	Assert::assertEquals($fields, $model::body($fields, $shortcut->path), $name);
 }
 printf("Verified %d operations, %d success responses, %d published examples and %d shortcuts.\n", $count, $http->calls, $examples, count((array) $shortcuts));
+
+$webhooks = $deliveries = 0;
+$decoded = [];
+foreach ($schemas as $schemaName => $schema) {
+	$properties = $schema['properties'] ?? [];
+	if (!isset($properties['webhook_type'], $properties['webhook_code'])
+		|| str_ends_with($schemaName, 'Request') || $schemaName === 'WebhookEvent') {
+		continue;
+	}
+	$webhooks++;
+	$examples = $schema['x-examples'] ?? [];
+	if (!$examples) {
+		$sample = example($schema);
+		foreach (['webhook_type', 'webhook_code'] as $field) {
+			$sample->{$field} = trim($properties[$field]['description'], chr(96) . '"');
+		}
+		if (isset($sample->environment)) {
+			$sample->environment = 'sandbox';
+		}
+		$examples[] = $sample;
+	}
+	foreach ($examples as $payload) {
+		$payload = (object) $payload;
+		try {
+			$event = WebhookDecoder::decode(
+				json_encode($payload, JSON_THROW_ON_ERROR),
+				Environment::from($payload->environment ?? 'sandbox'),
+			);
+		} catch (Throwable $e) {
+			throw new RuntimeException("Cannot decode $schemaName", previous: $e);
+		}
+		Assert::assertNotInstanceOf(UnknownWebhook::class, $event, $schemaName);
+		Assert::assertSame($payload->webhook_code, $event->webhook_code);
+		Assert::assertSame($payload->webhook_type, $event->webhook_type);
+		$decoded[$event::class] = true;
+		$deliveries++;
+	}
+}
+$mapped = [];
+foreach (WebhookMap::EVENTS as $variants) {
+	foreach ($variants as $class) {
+		$mapped[] = $class;
+	}
+}
+Assert::assertEqualsCanonicalizing($mapped, array_keys($decoded));
+printf("Verified %d webhook schemas with %d deliveries.\n", $webhooks, $deliveries);

@@ -1,19 +1,19 @@
-# Plaid PHP SDK 3.0
+# Plaid PHP SDK 3.1
 
 [![Latest Stable Version](https://img.shields.io/packagist/v/chkltlabs/plaid-sdk-php.svg?style=flat-square)](https://packagist.org/packages/chkltlabs/plaid-sdk-php)
 [![CI](https://github.com/chkltlabs/plaid-sdk-php/actions/workflows/ci.yml/badge.svg)](https://github.com/chkltlabs/plaid-sdk-php/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/chkltlabs/plaid-sdk-php.svg?style=flat-square)](https://github.com/chkltlabs/plaid-sdk-php/blob/master/LICENSE)
 
-**Development branch.** This checkout contains the 3.0 implementation for review. The version badge shows the latest published package. For production on 2.x, see the [2.x README](https://github.com/chkltlabs/plaid-sdk-php/blob/448c53c644ff47a03c9a845187bb3474bc27ec2b/README.md).
+**Development branch.** This branch targets 3.1. See the [3.0.0 release](https://github.com/chkltlabs/plaid-sdk-php/tree/3.0.0) for the published SDK. For production on 2.x, see the [2.x README](https://github.com/chkltlabs/plaid-sdk-php/blob/448c53c644ff47a03c9a845187bb3474bc27ec2b/README.md).
 
-[API guide](docs/api.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
+[API guide](docs/api.md) · [Webhook guide](docs/webhooks.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
 
 ## Try the development branch
 
-Use PHP 8.2 or newer with `ext-curl`, `ext-json` and Composer. Inside this checkout run `composer install`. To try the branch from a separate test application before the 3.0 tag, run
+Use PHP 8.2 or newer with `ext-curl`, `ext-json` and Composer. Inside this checkout run `composer install`. To try the branch from a separate test application before the 3.1 tag, run
 
 ```bash
-composer require 'chkltlabs/plaid-sdk-php:dev-codex/plan-sdk-3'
+composer require 'chkltlabs/plaid-sdk-php:dev-codex/webhooks-3-1'
 ```
 
 ## Create a Link token
@@ -71,6 +71,16 @@ $accounts = $page->accounts;
 ```
 
 See the [API guide](docs/api.md) for nested models, downloads, optional fields and access limits. The index marks hidden and deprecated operations. Existing resource shortcuts remain available below.
+
+## Receive webhooks in 3.1
+
+Enable OpenSSL and run `composer require 'firebase/php-jwt:^7.3.1'` in the receiving application. Pass the original body and the single `Plaid-Verification` header, or use `verifyRequest()` with a PSR-7 request.
+
+```php
+$event = $plaid->webhooks->verify(body: $rawRequestBody, signature: $plaidVerificationHeader);
+```
+
+See the [webhook guide](docs/webhooks.md) for Laravel, routing, PSR-16 key caching, retries and Sandbox testing. The [event index](docs/webhook-events.md) lists the typed payloads. Outbound calls keep their 3.0 dependencies.
 
 ## HTTP configuration
 
@@ -135,7 +145,7 @@ The 15 shortcut resources are readonly properties. Follow a resource link for ex
 | [`sandbox`](src/Resources/Sandbox.php) | `createPublicToken`, `resetLogin`, `setVerificationStatus`, `fireWebhook`, `simulateBankTransfer` |
 | [`tokens`](src/Resources/Tokens.php) | `create`, `get` |
 | [`transactions`](src/Resources/Transactions.php) | `list`, `refresh`, `sync`, `recurring` |
-| [`webhooks`](src/Resources/Webhooks.php) | `getVerificationKey`, `update` |
+| [`webhooks`](src/Resources/Webhooks.php) | `getVerificationKey`, `update`, `verify`, `verifyRequest` |
 
 ## Development
 
@@ -145,4 +155,4 @@ vendor/bin/phpunit
 vendor/bin/psalm --no-cache
 ```
 
-The default suite uses synthetic data and fake transports. See [OpenAPI verification](docs/api.md#maintain-the-snapshot) and [opt-in Sandbox testing](docs/api.md#test-against-sandbox). The [operation fixtures](tests/fixtures/operations.json) cover every resource method.
+The default suite uses synthetic data and fake transports. See [OpenAPI verification](docs/api.md#maintain-the-snapshot) and [opt-in Sandbox testing](docs/api.md#test-against-sandbox). The [operation fixtures](tests/fixtures/operations.json) cover every outbound resource method.

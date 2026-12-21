@@ -6,6 +6,7 @@ require 'digest'
 require 'fileutils'
 require 'open-uri'
 require 'set'
+require_relative 'webhooks'
 
 REVISION = '92608f27be925d4ca7e22544db7a91348cb2732d'
 SHA256 = 'bd162695493dc8faf3a020229ae4c683c10ddc471f706d026a1b1e8d1c158c8b'
@@ -109,7 +110,7 @@ def hints(field)
   text.empty? ? '' : " #{text}"
 end
 
-def model(name, input, pending, root)
+def model(name, input, pending, root, event: nil)
   schema = expand(SCHEMAS.fetch(name))
   fields = schema.fetch('properties', {})
   fields = fields.except(*CREDENTIALS) if input && root
@@ -120,7 +121,16 @@ def model(name, input, pending, root)
   variants = variants.transform_values { |v| identifier(v.split('/').last) }
   pending.concat(variants.values)
   types = fields.transform_values { |p| describe(p, pending) }
-  code = HEADER + "namespace ChkltLabs\\Plaid\\Generated\\Model;\n\nuse ChkltLabs\\Plaid\\Internal\\SchemaModel;\n\n"
+  if event
+    required |= %w[webhook_type webhook_code]
+    # Some delivery examples explicitly set optional fields or errors to null.
+    types.each do |key, type|
+      nullable = !required.include?(key) || schema.fetch('x-examples', {}).values.any? { |e| e.key?(key) && e[key].nil? }
+      types[key] = '?' + type if nullable && !type.start_with?('?')
+    end
+  end
+  parent = event ? 'Webhooks\\Webhook' : 'Internal\\SchemaModel'
+  code = HEADER + "namespace ChkltLabs\\Plaid\\Generated\\Model;\n\nuse ChkltLabs\\Plaid\\#{parent};\n\n"
   code << "/**\n"
   types.each do |key, type|
     next unless key.match?(/\A[A-Za-z_]\w*\z/)
@@ -129,7 +139,7 @@ def model(name, input, pending, root)
     code << " * @property-read #{doc} $#{key}\n"
   end
   code << " * Plaid marks this schema as deprecated.\n" if schema['deprecated']
-  code << " */\nfinal readonly class #{identifier(name)} extends SchemaModel\n{\n"
+  code << " */\nfinal readonly class #{identifier(event || name)} extends #{parent.split('\\').last}\n{\n"
   code << "\tprotected const FIELDS = [\n"
   types.each do |key, type|
     raise key if key.match?(/['\\]/)
@@ -270,6 +280,7 @@ operations.each do |op|
   index << "| `#{op[:method]} #{op[:path]}` | `#{op[:id]}` | #{op[:request] ? link(op[:request]) : 'No body'} | #{op[:response] ? link(op[:response]) : 'PSR-7'} | #{state} |\n"
 end
 files['docs/operations.md'] = index
+generate_webhooks(files)
 stale = Dir.glob('src/Generated/**/*.php', base: ROOT) - files.keys
 files.each do |path, contents|
   full = File.join(ROOT, path)
@@ -282,7 +293,7 @@ files.each do |path, contents|
   end
 end
 abort "Stale generated files:\n#{stale.join("\n")}" unless stale.empty?
-puts "#{operations.size} operations, #{files.size - 2} models (#{spec['info']['version']})"
+puts "#{operations.size} operations, #{files.keys.grep(%r{^src/Generated/Model/}).size} models (#{spec['info']['version']})"
 
 if check
   IO.popen(['php', File.join(__dir__, 'verify.php')], 'w') { |io| io.write(JSON.generate(spec)) }
