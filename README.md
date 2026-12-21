@@ -4,17 +4,30 @@
 [![CI](https://github.com/chkltlabs/plaid-sdk-php/actions/workflows/ci.yml/badge.svg)](https://github.com/chkltlabs/plaid-sdk-php/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/chkltlabs/plaid-sdk-php.svg?style=flat-square)](https://github.com/chkltlabs/plaid-sdk-php/blob/master/LICENSE)
 
-**Development branch.** This branch targets 3.1. See the [3.0.0 release](https://github.com/chkltlabs/plaid-sdk-php/tree/3.0.0) for the published SDK. For production on 2.x, see the [2.x README](https://github.com/chkltlabs/plaid-sdk-php/blob/448c53c644ff47a03c9a845187bb3474bc27ec2b/README.md).
+Upgrading from 2.x? Follow the [migration guide](docs/migration-to-3.0.md). For applications still on 2.x, see the [2.1 README](https://github.com/chkltlabs/plaid-sdk-php/blob/2.1.0/README.md).
 
-[API guide](docs/api.md) · [Webhook guide](docs/webhooks.md) · [Sync and pagination](docs/synchronization.md) · [Reliability and async](docs/reliability.md) · [OAuth](docs/oauth.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
+[API guide](docs/api.md) · [Webhook guide](docs/webhooks.md) · [Sync and pagination](docs/synchronization.md) · [Reliability and async](docs/reliability.md) · [OAuth](docs/oauth.md) · [Developer tools](docs/developer-tools.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
 
-## Try the development branch
+## Installation
 
-Use PHP 8.2 or newer with `ext-curl`, `ext-json` and Composer. Inside this checkout run `composer install`. To try the branch from a separate test application before the 3.1 tag, run
+Use PHP 8.2 or newer with `ext-curl`, `ext-json` and Composer. Run this command in your application directory.
 
 ```bash
-composer require 'chkltlabs/plaid-sdk-php:dev-codex/reliability-3-1'
+composer require 'chkltlabs/plaid-sdk-php:^3.1'
 ```
+
+## Adopt 3.1 from 3.0
+
+Keep your current client construction and existing calls. Production dependencies and the default single-attempt policy are unchanged. Add features independently.
+
+| Task | Entry point |
+| --- | --- |
+| Verify a webhook or reconcile delivery history | [Webhooks](docs/webhooks.md) |
+| Apply a transaction update or iterate collections | [Sync and pagination](docs/synchronization.md) |
+| Interpret errors, check Item health, retry reads or observe requests | [Reliability](docs/reliability.md) |
+| Run independent requests concurrently | [Async client](docs/reliability.md#async-and-concurrent-requests) |
+| Rotate OAuth credentials or resume Link | [OAuth](docs/oauth.md) |
+| Test offline, use enums, validate inputs or save a PDF | [Developer tools](docs/developer-tools.md) |
 
 ## Create a Link token
 
@@ -100,9 +113,9 @@ $plaid = new Plaid(
 );
 ```
 
-To keep an application's existing HTTP stack, inject its PSR-18 client and optionally its PSR-17 factories [at construction](docs/migration-to-3.0.md#construct-the-client). The injected transport controls timeouts, redirects, TLS verification, middleware and retry behavior. The SDK performs one request per call and never automatically retries writes.
+To keep an application's existing HTTP stack, inject its PSR-18 client and optionally its PSR-17 factories [at construction](docs/migration-to-3.0.md#construct-the-client). The injected transport controls timeouts, redirects, TLS verification, middleware and retry behavior. Each HTTP operation makes one attempt by default. The opt-in retry policy never retries writes.
 
-Authenticated calls use `PLAID-CLIENT-ID` and `PLAID-SECRET` headers. Redact those headers in proxies and monitoring tools. Keep request and response body logging disabled. Item tokens, personal information and financial data still appear in payloads.
+Default authentication uses `PLAID-CLIENT-ID` and `PLAID-SECRET` headers. Scoped OAuth clients use `Authorization`. Redact all three headers in proxies and monitoring tools. Keep request and response body logging disabled. Item tokens, personal information and financial data still appear in payloads.
 
 ## Results and errors
 

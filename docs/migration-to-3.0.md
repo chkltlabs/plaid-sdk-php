@@ -1,6 +1,6 @@
 # Migrating the Plaid PHP SDK from 2.1 to 3.0
 
-**3.0 development branch.** This guide describes the code in [PR #6](https://github.com/chkltlabs/plaid-sdk-php/pull/6). The [release plan](3.0-release-plan.md) tracks verification before publication. The [2.1 baseline](https://github.com/chkltlabs/plaid-sdk-php/tree/448c53c644ff47a03c9a845187bb3474bc27ec2b) remains available for comparison.
+This guide covers the breaking changes in [3.0.0](https://github.com/chkltlabs/plaid-sdk-php/releases/tag/3.0.0) and applies to upgrades from 2.1 to 3.1.
 
 If you only call `$plaid->accounts->list($accessToken)`, keep that line. Start with [client construction and HTTP settings](#construct-the-client) and [exception handling](#handle-errors). If you also create Link tokens, migrate that call before switching versions.
 
@@ -33,9 +33,7 @@ $plaid->setHttpClient(Plaid::createNonRedirectingClient());
 
 ## Upgrade the package
 
-To test this PR before publication, use the [source checkout instructions](../README.md#try-the-development-branch) in an isolated project. Leave your production Composer constraint on 2.x.
-
-**After 3.0.0 is published**, run these commands on a migration branch. Inspect the dry run for packages that still require 2.x.
+Run these commands on a migration branch. Inspect the dry run for packages that still require 2.x.
 
 ```bash
 composer require 'chkltlabs/plaid-sdk-php:^3.0' --dry-run

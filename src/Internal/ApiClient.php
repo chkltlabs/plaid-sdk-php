@@ -43,6 +43,7 @@ final class ApiClient
 		private readonly ?RetryPolicy $retryPolicy = null,
 		private readonly ?\Closure $observer = null,
 		private readonly ?Session $session = null,
+		private readonly bool $validateRequests = false,
 	) {
 		$this->injected = $httpClient !== null;
 		if ($verificationTimeout < 1) {
@@ -63,7 +64,7 @@ final class ApiClient
 		return new Plaid(
 			$this->clientId, $this->secret, $this->environment,
 			$http ?? ($this->injected ? $this->httpClient : null), $this->requestFactory, $this->streamFactory,
-			$this->verificationTimeout, $this->retryPolicy, $this->observer, $this->session ?? $session,
+			$this->verificationTimeout, $this->retryPolicy, $this->observer, $this->session ?? $session, $this->validateRequests,
 		);
 	}
 
@@ -101,7 +102,7 @@ final class ApiClient
 		return $this->verificationClient ??= new self(
 			$this->clientId, $this->secret, $this->environment,
 			Plaid::createNonRedirectingClient(\min(2, $this->verificationTimeout), $this->verificationTimeout),
-			$this->requestFactory, $this->streamFactory, observer: $this->observer, session: $this->session,
+			$this->requestFactory, $this->streamFactory, observer: $this->observer, session: $this->session, validateRequests: $this->validateRequests,
 		);
 	}
 
@@ -168,6 +169,9 @@ final class ApiClient
 		#[\SensitiveParameter] array $headerParams,
 		bool $decode,
 	): array {
+		if ($this->validateRequests && $body !== null) {
+			\ChkltLabs\Plaid\RequestValidator::validate($path, $body);
+		}
 		$start = \hrtime(true);
 		$attempt = 0;
 		$error = $payload = $response = null;

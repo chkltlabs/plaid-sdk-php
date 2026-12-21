@@ -8,6 +8,7 @@ require 'open-uri'
 require 'set'
 require_relative 'webhooks'
 require_relative 'pagination'
+require_relative 'experience'
 
 REVISION = '92608f27be925d4ca7e22544db7a91348cb2732d'
 SHA256 = 'bd162695493dc8faf3a020229ae4c683c10ddc471f706d026a1b1e8d1c158c8b'
@@ -283,6 +284,8 @@ end
 files['docs/operations.md'] = index
 generate_webhooks(files)
 generate_pagination(files, operations)
+generate_values(files)
+generate_rules(files, operations)
 oauth = HEADER + "namespace ChkltLabs\\Plaid\\Generated;\n\nfinal class OAuthScopes\n{\n\tpublic const OPERATIONS = [\n"
 operations.each do |op|
   security = spec.dig('paths', op[:path], op[:method].downcase, 'security') || []

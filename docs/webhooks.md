@@ -4,7 +4,7 @@ The existing 3.0 methods for Link setup, webhook URL updates, key lookup and San
 
 ## Install the verifier
 
-For the [3.1 development branch](../README.md#try-the-development-branch), enable PHP OpenSSL and add the JWT library to your **application’s production dependencies**.
+After [installing the SDK](../README.md#installation), enable PHP OpenSSL and add the JWT library to your **application’s production dependencies**.
 
 ```bash
 composer require 'firebase/php-jwt:^7.3.1'

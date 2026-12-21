@@ -48,10 +48,11 @@ final readonly class Plaid
 		?RetryPolicy $retryPolicy = null,
 		?callable $observer = null,
 		?OAuth\Session $oauthSession = null,
+		bool $validateRequests = false,
 	) {
 		$this->client = $api = new ApiClient(
 			$clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory, $verificationTimeout,
-			$retryPolicy, $observer === null ? null : \Closure::fromCallable($observer), $oauthSession,
+			$retryPolicy, $observer === null ? null : \Closure::fromCallable($observer), $oauthSession, $validateRequests,
 		);
 		$this->oauth = new OAuth\OAuth($api);
 
