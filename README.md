@@ -77,7 +77,7 @@ $plaid->setHttpClient(Plaid::createNonRedirectingClient(connectTimeout: 5, timeo
 
 For compatibility, omitting `setHttpClient()` retains Shuttle's defaults. The version locked here follows up to ten redirects and has a 120-second connection timeout with no overall limit.
 
-Each client reuses resource instances. Replacing the HTTP client or either factory clears that cache. Fetch the resource again after reconfiguration because previously held references keep their original dependencies. Each method call still makes a fresh request.
+Each client reuses resource instances. Replacing the HTTP client or either factory clears that cache. If a subclass changes credentials, the API host, or HTTP dependencies directly, the next resource lookup picks up those changes. Fetch the resource again after reconfiguration because previously held references keep their original settings. Each method call still makes a fresh request.
 
 ### Options
 

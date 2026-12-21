@@ -93,6 +93,12 @@ class Plaid
 	 */
 	protected $resource_cache = [];
 
+	/** @var list<mixed> Constructor arguments used by cached resources on subclasses. */
+	private array $resourceConfiguration = [];
+
+	// Serialized 2.0.0 clients do not contain this field or run the constructor.
+	private bool $strictResponses = false;
+
 	/**
 	 * @param string $client_id
 	 * @param string $client_secret
@@ -104,7 +110,7 @@ class Plaid
 		#[\SensitiveParameter] string $client_id,
 		#[\SensitiveParameter] string $client_secret,
 		string $environment = "production",
-		private bool $strictResponses = false)
+		bool $strictResponses = false)
 	{
 		if( !\array_key_exists($environment, $this->plaidEnvironments) ){
 			throw new UnexpectedValueException("Invalid environment. Environment must be one of: production, development, or sandbox.");
@@ -113,6 +119,8 @@ class Plaid
 		$this->client_id = $client_id;
 		$this->client_secret = $client_secret;
 		$this->environment = $environment;
+		$this->strictResponses = $strictResponses;
+		$this->clearResourceCache();
 	}
 
 	/**
@@ -124,28 +132,40 @@ class Plaid
 	 */
 	public function __get(string $resource): AbstractResource
 	{
-		if( !isset($this->resource_cache[$resource]) ){
-
-			$name = \str_replace(" ", "", \ucwords(\str_replace("_", " ", $resource)));
-
-			$resource_class = "\\ChkltLabs\\Plaid\\Resources\\" . $name;
-
-			if( !\is_subclass_of($resource_class, AbstractResource::class) ){
-				throw new UnexpectedValueException("Unknown Plaid resource: {$name}");
-			}
-
-			$this->resource_cache[$resource] = new $resource_class(
-				$this->getHttpClient(),
-				$this->getRequestFactory(),
-				$this->getStreamFactory(),
-				$this->client_id,
-				$this->client_secret,
-				$this->plaidEnvironments[$this->environment],
-				$this->strictResponses
-			);
+		// Subclasses can change protected settings without calling the setters.
+		if( static::class === self::class && isset($this->resource_cache[$resource]) ){
+			return $this->resource_cache[$resource];
 		}
 
-		return $this->resource_cache[$resource];
+		$name = \str_replace(" ", "", \ucwords(\str_replace("_", " ", $resource)));
+		$resource_class = "\\ChkltLabs\\Plaid\\Resources\\" . $name;
+
+		if( !\is_subclass_of($resource_class, AbstractResource::class) ){
+			throw new UnexpectedValueException("Unknown Plaid resource: {$name}");
+		}
+
+		$configuration = [
+			$this->getHttpClient(),
+			$this->getRequestFactory(),
+			$this->getStreamFactory(),
+			$this->client_id,
+			$this->client_secret,
+			$this->plaidEnvironments[$this->environment],
+			$this->strictResponses
+		];
+
+		if( static::class !== self::class && $configuration !== $this->resourceConfiguration ){
+			$this->resource_cache = [];
+			$this->resourceConfiguration = $configuration;
+		}
+
+		return $this->resource_cache[$resource] ??= new $resource_class(...$configuration);
+	}
+
+	private function clearResourceCache(): void
+	{
+		$this->resource_cache = [];
+		$this->resourceConfiguration = [];
 	}
 
 	/**
@@ -174,7 +194,7 @@ class Plaid
 	public function setHttpClient(ClientInterface $httpClient): void
 	{
 		$this->httpClient = $httpClient;
-		$this->resource_cache = [];
+		$this->clearResourceCache();
 	}
 
 	/**
@@ -200,7 +220,7 @@ class Plaid
 	public function setRequestFactory(RequestFactoryInterface $requestFactory): void
 	{
 		$this->requestFactory = $requestFactory;
-		$this->resource_cache = [];
+		$this->clearResourceCache();
 	}
 
 	/**
@@ -226,7 +246,7 @@ class Plaid
 	public function setStreamFactory(StreamFactoryInterface $streamFactory): void
 	{
 		$this->streamFactory = $streamFactory;
-		$this->resource_cache = [];
+		$this->clearResourceCache();
 	}
 
 	/**
