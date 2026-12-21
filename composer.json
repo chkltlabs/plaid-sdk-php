@@ -28,6 +28,7 @@
     },
     "require-dev": {
         "firebase/php-jwt": "^7.3.1",
+        "guzzlehttp/guzzle": "^7.10",
         "phpunit/phpunit": "^10.0",
         "psr/simple-cache": "^3.0",
         "symfony/var-dumper": "^5.0|^6.0|^7.0",
@@ -36,6 +37,8 @@
     "suggest": {
         "ext-openssl": "Required for inbound webhook verification.",
         "firebase/php-jwt": "Install ^7.3.1 for inbound webhook verification.",
+        "guzzlehttp/guzzle": "Install ^7.10 for concurrent HTTP and async promises.",
+        "psr/log": "Use a PSR-3 logger with the optional request observer.",
         "psr/simple-cache": "Provide a PSR-16 cache to share webhook verification keys between workers."
     },
     "autoload-dev": {

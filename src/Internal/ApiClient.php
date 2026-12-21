@@ -2,7 +2,13 @@
 
 namespace ChkltLabs\Plaid\Internal;
 
+use ChkltLabs\Plaid\AsyncClient;
 use ChkltLabs\Plaid\Environment;
+use ChkltLabs\Plaid\Generated\OAuthScopes;
+use ChkltLabs\Plaid\OAuth\Session;
+use ChkltLabs\Plaid\PlaidException;
+use ChkltLabs\Plaid\RequestEvent;
+use ChkltLabs\Plaid\RetryPolicy;
 use ChkltLabs\Plaid\Exceptions\ApiException;
 use ChkltLabs\Plaid\Exceptions\InvalidRequestException;
 use ChkltLabs\Plaid\Exceptions\InvalidResponseException;
@@ -34,6 +40,9 @@ final class ApiClient
 		?RequestFactoryInterface $requestFactory,
 		?StreamFactoryInterface $streamFactory,
 		private readonly int $verificationTimeout = 5,
+		private readonly ?RetryPolicy $retryPolicy = null,
+		private readonly ?\Closure $observer = null,
+		private readonly ?Session $session = null,
 	) {
 		$this->injected = $httpClient !== null;
 		if ($verificationTimeout < 1) {
@@ -49,6 +58,36 @@ final class ApiClient
 		$this->streamFactory = $streamFactory ?? new StreamFactory;
 	}
 
+	public function fork(?ClientInterface $http = null, ?Session $session = null): Plaid
+	{
+		return new Plaid(
+			$this->clientId, $this->secret, $this->environment,
+			$http ?? ($this->injected ? $this->httpClient : null), $this->requestFactory, $this->streamFactory,
+			$this->verificationTimeout, $this->retryPolicy, $this->observer, $this->session ?? $session,
+		);
+	}
+
+	public function async(?\GuzzleHttp\ClientInterface $http): AsyncClient
+	{
+		if (!\class_exists(\GuzzleHttp\Client::class)) {
+			throw new \LogicException('Install guzzlehttp/guzzle ^7.10 to make asynchronous requests.');
+		}
+		if ($http === null && $this->injected) {
+			if (!$this->httpClient instanceof \GuzzleHttp\ClientInterface) {
+				throw new \LogicException('Supply an async Guzzle client explicitly for this transport.');
+			}
+			$http = $this->httpClient;
+		}
+		return new AsyncClient($this, $http ?? new \GuzzleHttp\Client([
+			'connect_timeout' => 5, 'timeout' => 20, 'verify' => true, 'allow_redirects' => false,
+		]));
+	}
+
+	public function grantKey(#[\SensitiveParameter] string $tenant, #[\SensitiveParameter] array $grant): string
+	{
+		return \hash('sha256', \serialize([$this->environment->value, $this->clientId, $tenant, $grant]));
+	}
+
 	public function environment(): Environment
 	{
 		return $this->environment;
@@ -62,7 +101,7 @@ final class ApiClient
 		return $this->verificationClient ??= new self(
 			$this->clientId, $this->secret, $this->environment,
 			Plaid::createNonRedirectingClient(\min(2, $this->verificationTimeout), $this->verificationTimeout),
-			$this->requestFactory, $this->streamFactory,
+			$this->requestFactory, $this->streamFactory, observer: $this->observer, session: $this->session,
 		);
 	}
 
@@ -94,13 +133,8 @@ final class ApiClient
 		#[\SensitiveParameter] array $queryParams = [],
 		#[\SensitiveParameter] array $headerParams = [],
 	): array {
-		$response = $this->send($method, $path, $body, $pathParams, $queryParams, $headerParams);
-		$payload = $this->decode($response);
-		if ($payload === null) {
-			throw new InvalidResponseException($path, $response->getStatusCode());
-		}
-
-		return [$payload, $response->getStatusCode()];
+		[$response, $payload] = $this->execute($method, $path, $body, $pathParams, $queryParams, $headerParams, true);
+		return [$payload ?? throw new InvalidResponseException($path, $response->getStatusCode()), $response->getStatusCode()];
 	}
 
 	public function postRaw(string $path, #[\SensitiveParameter] array $params): ResponseInterface
@@ -121,6 +155,76 @@ final class ApiClient
 		#[\SensitiveParameter] array $queryParams = [],
 		#[\SensitiveParameter] array $headerParams = [],
 	): ResponseInterface {
+		return $this->execute($method, $path, $body, $pathParams, $queryParams, $headerParams, false)[0];
+	}
+
+	/** @return array{ResponseInterface, ?\stdClass} */
+	private function execute(
+		string $method,
+		string $path,
+		#[\SensitiveParameter] ?array $body,
+		#[\SensitiveParameter] array $pathParams,
+		#[\SensitiveParameter] array $queryParams,
+		#[\SensitiveParameter] array $headerParams,
+		bool $decode,
+	): array {
+		$start = \hrtime(true);
+		$attempt = 0;
+		$error = $payload = $response = null;
+		try {
+			while (true) {
+				++$attempt;
+				try {
+					$response = $this->attempt($method, $path, $body, $pathParams, $queryParams, $headerParams);
+					$payload = $decode ? $this->decode($response) : null;
+					return [$response, $payload];
+				} catch (ApiException|TransportException $failure) {
+					$delay = $this->retryPolicy?->delay($failure, $attempt, (float) (\hrtime(true) - $start) / 1e6);
+					if ($delay === null) {
+						throw $failure;
+					}
+					if ($this->httpClient instanceof AsyncTransport) {
+						$this->httpClient->delay = $delay;
+					} else {
+						\usleep($delay * 1000);
+					}
+				}
+			}
+		} catch (PlaidException $failure) {
+			$error = $failure;
+			throw $failure;
+		} finally {
+			if ($this->observer !== null) {
+				$id = $error?->requestId() ?? $payload->request_id ?? null;
+				try {
+					($this->observer)(new RequestEvent(
+						$path, (float) (\hrtime(true) - $start) / 1e6, $error?->httpStatus() ?? $response?->getStatusCode(),
+						\is_string($id) && \preg_match('/\A[A-Za-z0-9_-]{1,128}\z/', $id) ? $id : null,
+						$error instanceof ApiException ? $error->errorCode() : null, $attempt,
+					));
+				} catch (\Throwable) {
+					// Observability cannot change the outcome of an API call.
+				}
+			}
+		}
+	}
+
+	/** @param array<string,string|bool|null> $headerParams */
+	private function attempt(
+		string $method,
+		string $path,
+		#[\SensitiveParameter] ?array $body,
+		#[\SensitiveParameter] array $pathParams,
+		#[\SensitiveParameter] array $queryParams,
+		#[\SensitiveParameter] array $headerParams,
+	): ResponseInterface {
+		$bearer = null;
+		if ($this->session !== null) {
+			if (!isset(OAuthScopes::OPERATIONS[$path])) {
+				throw new InvalidRequestException('oauth', $path);
+			}
+			$bearer = $this->session->bearer($this, $this->httpClient instanceof AsyncTransport ? $this->httpClient : null);
+		}
 		// Keep the route template, never the substituted URL, in diagnostics.
 		$url = $this->environment->baseUrl() . $path;
 		foreach ($pathParams as $key => $value) {
@@ -158,7 +262,9 @@ final class ApiClient
 				}
 			}
 
-			if ($path !== 'categories/get') {
+			if ($bearer !== null) {
+				$request = $request->withHeader('Authorization', 'Bearer ' . $bearer);
+			} elseif ($path !== 'categories/get') {
 				$request = $request->withHeader('PLAID-CLIENT-ID', $this->clientId)
 					->withHeader('PLAID-SECRET', $this->secret);
 			}
@@ -172,7 +278,10 @@ final class ApiClient
 
 		$status = $response->getStatusCode();
 		if ($status < 200 || $status >= 300) {
-			throw new ApiException($path, $status, $this->decode($response));
+			if ($status === 401) {
+				$this->session?->invalidate();
+			}
+			throw new ApiException($path, $status, $this->decode($response), $response->getHeaderLine('Retry-After'));
 		}
 
 		return $response;

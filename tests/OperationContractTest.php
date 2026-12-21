@@ -34,14 +34,14 @@ final class OperationContractTest extends TestCase
 		$operations = [];
 		foreach ((new ReflectionClass(Plaid::class))->getProperties() as $property) {
 			$this->assertTrue($property->isReadOnly());
-			if (\in_array($property->name, ['api', 'pagination'], true)) {
+			if (\in_array($property->name, ['api', 'pagination', 'client', 'oauth'], true)) {
 				continue;
 			}
 			$class = new ReflectionClass($property->getType()->getName());
 			foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
 				// 3.1 helpers have separate workflow tests.
 				if (\in_array($property->name . '.' . $method->name, [
-					'transactions.syncAll', 'transactions.syncPages', 'transactions.iterate',
+					'items.health', 'transactions.syncAll', 'transactions.syncPages', 'transactions.iterate',
 					'investments.iterateTransactions', 'institutions.iterate', 'payments.iterate', 'bank_transfers.iterate',
 				], true)) {
 					continue;

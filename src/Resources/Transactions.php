@@ -174,7 +174,7 @@ final readonly class Transactions extends AbstractResource
 					}
 				}
 			} catch (ApiException $error) {
-				if ($error->errorCode() !== 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' || $attempt >= $maxRestarts) {
+				if (!$error->isPaginationMutation() || $attempt >= $maxRestarts) {
 					throw $error;
 				}
 			}
