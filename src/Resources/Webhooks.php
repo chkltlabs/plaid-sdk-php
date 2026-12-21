@@ -2,15 +2,15 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Webhooks extends AbstractResource
+final readonly class Webhooks extends AbstractResource
 {
 	/**
 	 * Get public key corresponding to key id inside webhook request.
 	 *
 	 * @param string $key_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function getVerificationKey(string $key_id): object
@@ -19,11 +19,7 @@ class Webhooks extends AbstractResource
 			"key_id" => $key_id,
 		];
 
-		return $this->sendRequest(
-			"post",
-			"webhook_verification_key/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('webhook_verification_key/get', $params);
 	}
 
 	/**
@@ -31,20 +27,16 @@ class Webhooks extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param string $webhook
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function update(string $access_token, string $webhook): object
+	public function update(#[\SensitiveParameter] string $access_token, #[\SensitiveParameter] string $webhook): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"webhook" => $webhook
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/webhook/update",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('item/webhook/update', $params);
 	}
 }

@@ -2,9 +2,9 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Sandbox extends AbstractResource
+final readonly class Sandbox extends AbstractResource
 {
 	/**
 	 * Create a new public token.
@@ -12,13 +12,13 @@ class Sandbox extends AbstractResource
 	 * @param string $institution_id
 	 * @param array $initial_products
 	 * @param array $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function createPublicToken(
 		string $institution_id,
 		array $initial_products,
-		array $options = []): object
+		#[\SensitiveParameter] array $options = []): object
 	{
 		$params = [
 			"institution_id" => $institution_id,
@@ -26,31 +26,23 @@ class Sandbox extends AbstractResource
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"sandbox/public_token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('sandbox/public_token/create', $params);
 	}
 
 	/**
 	 * Reset an Item's login status.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function resetLogin(string $access_token): object
+	public function resetLogin(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"sandbox/item/reset_login",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('sandbox/item/reset_login', $params);
 	}
 
 	/**
@@ -59,12 +51,12 @@ class Sandbox extends AbstractResource
 	 * @param string $access_token
 	 * @param string $account_id
 	 * @param string $verification_status
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function setVerificationStatus(
-		string $access_token,
-		string $account_id,
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] string $account_id,
 		string $verification_status): object
 	{
 		$params = [
@@ -73,11 +65,7 @@ class Sandbox extends AbstractResource
 			"verification_status" => $verification_status
 		];
 
-		return $this->sendRequest(
-			"post",
-			"sandbox/item/reset_verification_status",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('sandbox/item/reset_verification_status', $params);
 	}
 
 	/**
@@ -85,11 +73,11 @@ class Sandbox extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param string $webhook_code
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function fireWebhook(
-		string $access_token,
+		#[\SensitiveParameter] string $access_token,
 		string $webhook_code = "DEFAULT_UPDATE"): object
 	{
 		$params = [
@@ -97,11 +85,7 @@ class Sandbox extends AbstractResource
 			"webhook_code" => $webhook_code
 		];
 
-		return $this->sendRequest(
-			"post",
-			"sandbox/item/fire_webhook",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('sandbox/item/fire_webhook', $params);
 	}
 
 	/**
@@ -111,31 +95,27 @@ class Sandbox extends AbstractResource
 	 * @param string $event_type
 	 * @param string|null $ach_return_code
 	 * @param string|null $failure_description
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function simulateBankTransfer(
-		string $bank_transfer_id,
+		#[\SensitiveParameter] string $bank_transfer_id,
 		string $event_type,
 		?string $ach_return_code = null,
-		?string $failure_description = null): object
+		#[\SensitiveParameter] ?string $failure_description = null): object
 	{
 		$params = [
 			"bank_transfer_id" => $bank_transfer_id,
 			"event_type" => $event_type
 		];
 
-		if( $ach_return_code || $failure_description ){
+		if ($ach_return_code !== null || $failure_description !== null) {
 			$params["failure_reason"] = [
 				"ach_return_code" => $ach_return_code,
 				"description" => $failure_description
 			];
 		}
 
-		return $this->sendRequest(
-			"post",
-			"sandbox/bank_transfer/simulate",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('sandbox/bank_transfer/simulate', $params);
 	}
 }

@@ -6,13 +6,13 @@ use Nimbly\Capsule\Response;
 use Nimbly\Shuttle\Handler\MockHandler;
 use Nimbly\Shuttle\Shuttle;
 use ChkltLabs\Plaid\Plaid;
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\Exceptions\ApiException;
 
 /**
  * @covers ChkltLabs\Plaid\Plaid
  * @covers ChkltLabs\Plaid\Resources\AbstractResource
  * @covers ChkltLabs\Plaid\Resources\Reports
- * @covers ChkltLabs\Plaid\PlaidRequestException
+ * @covers ChkltLabs\Plaid\Exceptions\ApiException
  */
 class ReportsTest extends TestCase
 {
@@ -24,8 +24,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals(["access_token1", "access_token2"], $response->params->access_tokens);
 		$this->assertEquals(30, $response->params->days_requested);
 		$this->assertEquals((object) [], $response->params->options);
@@ -39,8 +37,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/refresh", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 		$this->assertEquals(30, $response->params->days_requested);
 		$this->assertEquals((object) [], $response->params->options);
@@ -54,8 +50,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/filter", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 		$this->assertEquals(['account1', 'account2'], $response->params->account_ids_to_exclude);
 	}
@@ -68,8 +62,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 		$this->assertEquals(true, $response->params->include_insights);
 	}
@@ -83,8 +75,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/pdf/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 	}
 
@@ -96,11 +86,10 @@ class ReportsTest extends TestCase
 			])
 		);
 
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
+		$plaid = new Plaid("client_id", "secret", \ChkltLabs\Plaid\Environment::Sandbox, $httpClient);
 
-		$this->expectException(PlaidRequestException::class);
-		$plaid->reports->getAssetReportPdf('asset_report_token', true);
+		$this->expectException(ApiException::class);
+		$plaid->reports->getAssetReportPdf('asset_report_token');
 	}
 
 	public function test_remove_asset_report(): void
@@ -111,8 +100,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/remove", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 	}
 
@@ -124,8 +111,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/audit_copy/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("asset_report_token", $response->params->asset_report_token);
 		$this->assertEquals("auditor_id", $response->params->auditor_id);
 	}
@@ -138,8 +123,6 @@ class ReportsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/asset_report/audit_copy/remove", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("audit_copy_token", $response->params->audit_copy_token);
 	}
 }

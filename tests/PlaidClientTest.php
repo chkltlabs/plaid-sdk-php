@@ -2,76 +2,99 @@
 
 namespace ChkltLabs\Plaid\Tests;
 
-use Nimbly\Capsule\Factory\RequestFactory;
+use ChkltLabs\Plaid\Environment;
+use ChkltLabs\Plaid\Exceptions\InvalidRequestException;
+use ChkltLabs\Plaid\Plaid;
 use Nimbly\Capsule\Factory\StreamFactory;
 use Nimbly\Capsule\Request;
 use Nimbly\Capsule\Response;
-use Nimbly\Shuttle\Handler\MockHandler;
-use Nimbly\Shuttle\Shuttle;
-use ChkltLabs\Plaid\Plaid;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
-use ReflectionClass;
-use UnexpectedValueException;
 
 /**
  * @covers ChkltLabs\Plaid\Plaid
- * @covers ChkltLabs\Plaid\Resources\AbstractResource
- * @covers ChkltLabs\Plaid\Resources\Items
+ * @covers ChkltLabs\Plaid\Internal\ApiClient
+ * @covers ChkltLabs\Plaid\Environment
  */
-class PlaidClientTest extends TestCase
+final class PlaidClientTest extends TestCase
 {
-	public function test_resources_are_reused_per_client(): void
+	public function test_environment_is_explicit(): void
 	{
-		$plaid = $this->getPlaidClient();
-		$this->assertSame($plaid->items, $plaid->items);
-		$this->assertSame($plaid->bank_transfers, $plaid->bank_transfers);
-		$this->assertNotSame($plaid->items, $this->getPlaidClient()->items);
+		foreach (Environment::cases() as $environment) {
+			$result = $this->getPlaidClient($environment)->items->get('token');
+			$this->assertSame('https', $result->scheme);
+			$this->assertSame($environment->value . '.plaid.com', $result->host);
+		}
+		$this->expectException(\ValueError::class);
+		Environment::from('development');
 	}
 
-	public function test_replacing_client_after_resource_access_routes_requests_to_new_client(): void
+	public function test_clients_reuse_resources_and_isolate_credentials(): void
 	{
-		$plaid = $this->getPlaidClient();
-		$items = $plaid->items;
-		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([
-			new Response(200, '{"request_id":"first"}'),
-			new Response(200, '{"request_id":"second"}'),
-		])));
+		$http = $this->createMock(ClientInterface::class);
+		$requests = [];
+		$http->expects($this->exactly(3))->method('sendRequest')
+			->willReturnCallback(static function (RequestInterface $request) use (&$requests) {
+				$requests[] = [
+					$request->getUri()->getHost(),
+					$request->getHeaderLine('PLAID-CLIENT-ID'),
+					$request->getHeaderLine('PLAID-SECRET'),
+				];
+				return new Response(200, '{}');
+			});
+		$a = new Plaid('id-a', 'secret-a', Environment::Sandbox, $http);
+		$b = new Plaid('id-b', 'secret-b', Environment::Production, $http);
+		$this->assertSame($a->items, $a->items);
+		$this->assertSame($a->bank_transfers, $a->bank_transfers);
+		$this->assertNotSame($a->items, $b->items);
 
-		$this->assertNotSame($items, $plaid->items);
-		$this->assertSame("first", $plaid->items->get("access_token")->request_id);
-		$this->assertSame("second", $plaid->items->get("access_token")->request_id);
+		$a->items->get('token');
+		$b->items->get('token');
+		$a->accounts->list('token');
+
+		$this->assertSame([
+			['sandbox.plaid.com', 'id-a', 'secret-a'],
+			['production.plaid.com', 'id-b', 'secret-b'],
+			['sandbox.plaid.com', 'id-a', 'secret-a'],
+		], $requests);
 	}
 
-	public function test_replacing_factories_invalidates_cached_resources(): void
+	public function test_injected_factories_and_psr_client_are_used(): void
 	{
-		$plaid = $this->getPlaidClient();
-		$plaid->items;
-		$requestFactory = $this->createMock(RequestFactoryInterface::class);
-		$requestFactory->expects($this->once())->method("createRequest")
-			->with("POST", "https://production.plaid.com/item/get")
-			->willReturn(new Request("POST", "https://example.com/item/get"));
-		$plaid->setRequestFactory($requestFactory);
-		$this->assertSame("example.com", $plaid->items->get("access_token")->host);
+		$factory = $this->createMock(RequestFactoryInterface::class);
+		$factory->expects($this->once())->method('createRequest')
+			->with('POST', 'https://sandbox.plaid.com/item/get')
+			->willReturn(new Request('POST', 'https://sandbox.plaid.com/item/get'));
+		$streams = $this->createMock(StreamFactoryInterface::class);
+		$streams->expects($this->once())->method('createStream')
+			->with('{"access_token":"token"}')->willReturn(StreamFactory::createFromString('custom'));
+		$http = $this->createMock(ClientInterface::class);
+		$http->expects($this->once())->method('sendRequest')
+			->with($this->callback(fn($request) => (string) $request->getBody() === 'custom'))
+			->willReturn(new Response(200, '{}'));
 
-		$plaid = $this->getPlaidClient();
-		$plaid->items;
-		$streamFactory = $this->createMock(StreamFactoryInterface::class);
-		$streamFactory->expects($this->once())->method("createStream")
-			->willReturn(StreamFactory::createFromString('{"custom":true}'));
-		$plaid->setStreamFactory($streamFactory);
-		$this->assertTrue($plaid->items->get("access_token")->params->custom);
+		$client = new Plaid('id', 'secret', Environment::Sandbox, $http, $factory, $streams);
+		$client->items->get('token');
 	}
 
-	public function test_non_redirecting_client_has_explicit_timeouts(): void
+	public function test_bundled_client_is_lazy_and_reused(): void
 	{
+		$client = new Plaid('id', 'secret', Environment::Sandbox);
+		$api = (new \ReflectionProperty($client->items, 'api'))->getValue($client->items);
+		$this->assertSame($api, (new \ReflectionProperty($client->accounts, 'api'))->getValue($client->accounts));
+		$this->assertNull((new \ReflectionProperty($api, 'httpClient'))->getValue($api));
+
 		$handler = Plaid::createNonRedirectingClient()->getHandler();
-		$options = new \ReflectionProperty($handler, "options");
+		$options = new \ReflectionProperty($handler, 'options');
 		$defaults = $options->getValue($handler);
 		$this->assertFalse($defaults[CURLOPT_FOLLOWLOCATION]);
 		$this->assertSame(0, $defaults[CURLOPT_MAXREDIRS]);
 		$this->assertSame(5, $defaults[CURLOPT_CONNECTTIMEOUT]);
 		$this->assertSame(20, $defaults[CURLOPT_TIMEOUT]);
+		$this->assertSame(CURLPROTO_HTTPS, $defaults[CURLOPT_PROTOCOLS]);
 		$this->assertTrue($defaults[CURLOPT_SSL_VERIFYPEER]);
 		$this->assertSame(2, $defaults[CURLOPT_SSL_VERIFYHOST]);
 
@@ -80,117 +103,37 @@ class PlaidClientTest extends TestCase
 		$this->assertSame(60, $custom[CURLOPT_TIMEOUT]);
 	}
 
-	public function test_non_redirecting_client_rejects_unbounded_timeout(): void
+	public function test_non_positive_timeout_is_rejected(): void
 	{
-		$this->expectException(\InvalidArgumentException::class);
+		$this->expectException(InvalidRequestException::class);
 		Plaid::createNonRedirectingClient(timeout: 0);
 	}
 
-	public function test_default_environment_is_production(): void
+	public static function invalidCredentials(): array
 	{
-		$plaid = new Plaid("client_id", "secret");
-
-		$reflectionClass = new ReflectionClass($plaid);
-		$reflectionProperty = $reflectionClass->getProperty("environment");
-
-		$this->assertEquals("production", $reflectionProperty->getValue($plaid));
+		return [['', 'secret'], ['id', " \t "], ["bad\nheader", 'secret'], ['id', "bad\0secret"]];
 	}
 
-	public function test_setting_invalid_environment_throws(): void
+	#[DataProvider('invalidCredentials')]
+	public function test_invalid_credentials_are_rejected(string $id, string $secret): void
 	{
-		$this->expectException(UnexpectedValueException::class);
-		$plaid = new Plaid("client_id", "secret", "invalid_environment");
+		$this->expectException(InvalidRequestException::class);
+		new Plaid($id, $secret, Environment::Production);
 	}
 
-	public function test_production_host(): void
+	public function test_clients_and_resources_cannot_be_serialized_or_dumped_with_credentials(): void
 	{
-		$plaidClient = $this->getPlaidClient("production");
-
-		$response = $plaidClient->items->get("access_token");
-
-		$this->assertEquals("https", $response->scheme);
-		$this->assertEquals("production.plaid.com", $response->host);
-	}
-
-	public function test_development_host(): void
-	{
-		$plaidClient = $this->getPlaidClient("development");
-		$response = $plaidClient->items->get("access_token");
-
-		$this->assertEquals("https", $response->scheme);
-		$this->assertEquals("development.plaid.com", $response->host);
-	}
-
-	public function test_sandbox_host(): void
-	{
-		$plaidClient = $this->getPlaidClient("sandbox");
-		$response = $plaidClient->items->get("access_token");
-
-		$this->assertEquals("https", $response->scheme);
-		$this->assertEquals("sandbox.plaid.com", $response->host);
-	}
-
-	public function test_default_plaid_version(): void
-	{
-		$this->assertEquals("2020-09-14", Plaid::API_VERSION);
-	}
-
-	public function test_setting_http_client(): void
-	{
-		$httpClient = new Shuttle;
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
-		$this->assertSame($httpClient, $plaid->getHttpClient());
-	}
-
-	public function test_getting_http_client_creates_default_client_if_none_set(): void
-	{
-		$plaid = new Plaid("client_id", "secret");
-
-		$this->assertInstanceOf(Shuttle::class, $plaid->getHttpClient());
-	}
-
-	public function test_setting_request_factory(): void
-	{
-		$requestFactory = new RequestFactory;
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setRequestFactory($requestFactory);
-
-		$this->assertSame($requestFactory, $plaid->getRequestFactory());
-	}
-
-	public function test_getting_request_factory_creates_default_factory_if_none_set(): void
-	{
-		$plaid = new Plaid("client_id", "secret");
-
-		$this->assertInstanceOf(RequestFactory::class, $plaid->getRequestFactory());
-	}
-
-	public function test_setting_stream_factory(): void
-	{
-		$streamFactory = new StreamFactory;
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setStreamFactory($streamFactory);
-
-		$this->assertSame($streamFactory, $plaid->getStreamFactory());
-	}
-
-	public function test_getting_stream_factory_creates_default_factory_if_none_set(): void
-	{
-		$plaid = new Plaid("client_id", "secret");
-
-		$this->assertInstanceOf(StreamFactory::class, $plaid->getStreamFactory());
-	}
-
-	public function test_getting_unsupported_resource_throws_unexpected_value_exception(): void
-	{
-		$plaid = new Plaid("client_id", "secret");
-
-		$this->expectException(UnexpectedValueException::class);
-		$plaid->resource;
+		$client = new Plaid('sensitive-id', 'sensitive-secret', Environment::Sandbox);
+		foreach ([$client, $client->items] as $object) {
+			$this->assertSame([], $object->__debugInfo());
+			try {
+				\serialize($object);
+				$this->fail('Serialization succeeded');
+			} catch (\LogicException $e) {
+				$this->assertStringNotContainsString('sensitive', $e->getMessage());
+			}
+		}
+		$this->expectException(\LogicException::class);
+		\unserialize('O:21:"ChkltLabs\Plaid\Plaid":0:{}');
 	}
 }

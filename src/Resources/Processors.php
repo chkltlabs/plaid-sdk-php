@@ -2,9 +2,9 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Processors extends AbstractResource
+final readonly class Processors extends AbstractResource
 {
 	/**
 	 * Create a processor token.
@@ -12,10 +12,14 @@ class Processors extends AbstractResource
 	 * @param string $access_token
 	 * @param string $account_id
 	 * @param string $processor
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createToken(string $access_token, string $account_id, string $processor): object
+	public function createToken(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] string $account_id,
+		string $processor,
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
@@ -23,71 +27,55 @@ class Processors extends AbstractResource
 			"processor" => $processor
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/token/create', $params);
 	}
 
 	/**
 	 * Get processor auth data.
 	 *
 	 * @param string $processor_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getAuth(string $processor_token): object
+	public function getAuth(#[\SensitiveParameter] string $processor_token): object
 	{
 		$params = [
 			"processor_token" => $processor_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/auth/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/auth/get', $params);
 	}
 
 	/**
 	 * Get the balance of accounts from processor.
 	 *
 	 * @param string $processor_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getBalance(string $processor_token): object
+	public function getBalance(#[\SensitiveParameter] string $processor_token): object
 	{
 		$params = [
 			"processor_token" => $processor_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/balance/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/balance/get', $params);
 	}
 
 	/**
 	 * Get account holder information from the processor.
 	 *
 	 * @param string $processor_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getIdentity(string $processor_token): object
+	public function getIdentity(#[\SensitiveParameter] string $processor_token): object
 	{
 		$params = [
 			"processor_token" => $processor_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/identity/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/identity/get', $params);
 	}
 
 	/**
@@ -95,21 +83,20 @@ class Processors extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param string $account_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createStripeToken(string $access_token, string $account_id): object
+	public function createStripeToken(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] string $account_id,
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"account_id" => $account_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/stripe/bank_account_token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/stripe/bank_account_token/create', $params);
 	}
 
 	/**
@@ -117,20 +104,19 @@ class Processors extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param string $account_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createDwollaToken(string $access_token, string $account_id): object
+	public function createDwollaToken(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] string $account_id,
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"account_id" => $account_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"processor/dwolla/processor_token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('processor/dwolla/processor_token/create', $params);
 	}
 }

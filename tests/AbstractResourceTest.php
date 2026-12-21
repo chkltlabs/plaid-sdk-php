@@ -2,194 +2,129 @@
 
 namespace ChkltLabs\Plaid\Tests;
 
-use Nimbly\Capsule\Request;
-use Nimbly\Capsule\Response;
-use Nimbly\Capsule\ResponseStatus;
-use Nimbly\Shuttle\Handler\MockHandler;
-use Nimbly\Shuttle\Shuttle;
+use ChkltLabs\Plaid\Environment;
+use ChkltLabs\Plaid\Exceptions\ApiException;
+use ChkltLabs\Plaid\Exceptions\InvalidRequestException;
+use ChkltLabs\Plaid\Exceptions\InvalidResponseException;
+use ChkltLabs\Plaid\Exceptions\TransportException;
 use ChkltLabs\Plaid\Plaid;
-use ChkltLabs\Plaid\PlaidRequestException;
-use UnexpectedValueException;
+use ChkltLabs\Plaid\PlaidException;
+use Nimbly\Capsule\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Client\ClientInterface;
 
 /**
- * @covers ChkltLabs\Plaid\Plaid
- * @covers ChkltLabs\Plaid\Resources\AbstractResource
- * @covers ChkltLabs\Plaid\Resources\Items
- * @covers ChkltLabs\Plaid\PlaidRequestException
- * @uses ChkltLabs\Plaid\PlaidException
+ * @covers ChkltLabs\Plaid\Internal\ApiClient
+ * @covers ChkltLabs\Plaid\PlaidException
+ * @covers ChkltLabs\Plaid\Exceptions\ApiException
+ * @covers ChkltLabs\Plaid\Exceptions\TransportException
+ * @covers ChkltLabs\Plaid\Exceptions\InvalidRequestException
+ * @covers ChkltLabs\Plaid\Exceptions\InvalidResponseException
  */
-class AbstractResourceTest extends TestCase
+final class AbstractResourceTest extends TestCase
 {
-	public function test_json_null_retains_legacy_object_return_type(): void
+	public static function invalidJsonObjects(): array
 	{
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([new Response(200, "null")])));
-
-		$this->assertEquals(new \stdClass, $plaid->items->get("access_token"));
+		return [['null'], ['[]'], ['true'], ['0'], ['"hello"'], [''], ['not json']];
 	}
 
-	public function test_strict_mode_distinguishes_empty_object_from_json_null(): void
+	#[DataProvider('invalidJsonObjects')]
+	public function test_success_must_be_an_object(string $body): void
 	{
-		$plaid = new Plaid("client_id", "secret", strictResponses: true);
-		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([
-			new Response(200, "{}"),
-			new Response(200, "null"),
-		])));
-
-		$this->assertEquals(new \stdClass, $plaid->items->get("access_token"));
-		$this->expectException(UnexpectedValueException::class);
-		$this->expectExceptionMessage("Expected a JSON object from Plaid");
-		$plaid->items->get("access_token");
+		$client = $this->withResponses([new Response(200, $body)]);
+		$this->expectException(InvalidResponseException::class);
+		$client->items->get('token');
 	}
 
-	public function test_strict_mode_does_not_decode_binary_responses(): void
+	public function test_keeps_empty_objects_and_binary_responses(): void
 	{
-		$plaid = new Plaid("client_id", "secret", strictResponses: true);
-		$pdf = new Response(200, "%PDF-1.7");
-		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([$pdf])));
-
-		$this->assertSame($pdf, $plaid->reports->getAssetReportPdf("report_token"));
+		$pdf = new Response(200, "%PDF-1.7\n\0");
+		$client = $this->withResponses([new Response(200, '{}'), $pdf]);
+		$this->assertEquals(new \stdClass, $client->items->get('token'));
+		$this->assertSame($pdf, $client->reports->getAssetReportPdf('token'));
+		$this->assertSame(0, $pdf->getBody()->tell());
 	}
 
-	public function test_build_request_with_no_params_sends_empty_object_in_body(): void
+	public static function errorResponses(): array
 	{
-		$itemsResource = $this->getPlaidClient()->items;
-
-		$reflectionClass = new \ReflectionClass($itemsResource);
-
-		$method = $reflectionClass->getMethod("buildRequest");
-
-		$request = $method->invokeArgs($itemsResource, ["post", "/endpoint"]);
-
-		$this->assertEquals(
-			(object) [],
-			\json_decode($request->getBody()->getContents())
-		);
+		return [
+			[100, '{}'], [307, ''], [308, 'null'], [404, '<html>Missing</html>'],
+			[500, '{"error_type":{},"request_id":"bad\nid","error_code":[]}'],
+		];
 	}
 
-	public function test_request_exception_passes_through_plaid_display_message(): void
+	#[DataProvider('errorResponses')]
+	public function test_non_success_status_takes_precedence_over_decoding(int $status, string $body): void
 	{
-		$httpClient = new Shuttle(
-			handler: new MockHandler([
-				function(Request $request) {
-
-					$requestParams = [
-						"display_message" => "DISPLAY MESSAGE",
-					];
-
-					return new Response(300, \json_encode($requestParams));
-
-				}
-			])
-		);
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
+		$client = $this->withResponses([new Response($status, $body)]);
 		try {
-			$plaid->items->get("access_token");
-		}
-		catch( PlaidRequestException $plaidRequestException ){
-
-			$this->assertEquals("DISPLAY MESSAGE", $plaidRequestException->getMessage());
-
+			$client->items->get('token');
+			$this->fail('Expected HTTP error');
+		} catch (ApiException $error) {
+			$this->assertSame($status, $error->httpStatus());
+			$this->assertSame($status, $error->getCode());
+			$this->assertSame(['operation' => 'item/get', 'http_status' => $status], $error->getLogContext());
 		}
 	}
 
-	public function test_request_exception_passes_through_http_status_code(): void
+	public function test_only_diagnostic_identifiers_survive_an_api_error(): void
 	{
-		$httpClient = new Shuttle(
-			handler: new MockHandler([
-				function(Request $request) {
-
-					$requestParams = [
-						"display_message" => "DISPLAY MESSAGE",
-					];
-
-					return new Response(300, \json_encode($requestParams));
-
-				}
-			])
-		);
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
+		$client = $this->withResponses([new Response(400, \json_encode([
+			'error_code' => 'ITEM_LOGIN_REQUIRED', 'error_type' => 'ITEM_ERROR', 'request_id' => 'req-123',
+			'display_message' => 'sensitive', 'error_message' => 'sensitive', 'secret' => 'sensitive',
+			'causes' => [['access_token' => 'sensitive']],
+		]))]);
 		try {
-			$plaid->items->get("access_token");
+			$client->items->get('sensitive');
+			$this->fail('Expected API error');
+		} catch (ApiException $error) {
+			$this->assertSame('ITEM_LOGIN_REQUIRED', $error->errorCode());
+			$this->assertSame('ITEM_ERROR', $error->errorType());
+			$this->assertSame('req-123', $error->requestId());
+			$this->assertSame([
+				'operation' => 'item/get', 'http_status' => 400, 'request_id' => 'req-123',
+				'error_type' => 'ITEM_ERROR', 'error_code' => 'ITEM_LOGIN_REQUIRED',
+			], $error->getLogContext());
+			$this->assertRedacted($error);
 		}
-		catch( PlaidRequestException $plaidRequestException ){
+	}
 
-			$this->assertEquals(300, $plaidRequestException->getCode());
-
+	public function test_transport_failure_never_replays_a_write_or_chains_the_raw_exception(): void
+	{
+		$http = $this->createMock(ClientInterface::class);
+		$http->expects($this->once())->method('sendRequest')->willThrowException(new \RuntimeException('sensitive'));
+		$client = new Plaid('sensitive', 'sensitive', Environment::Sandbox, $http);
+		try {
+			$client->items->remove('sensitive');
+			$this->fail('Expected transport error');
+		} catch (TransportException $error) {
+			$this->assertSame(['operation' => 'item/remove'], $error->getLogContext());
+			$this->assertRedacted($error);
 		}
 	}
 
-	public function test_1xx_responses_throw_exception(): void
+	private function assertRedacted(PlaidException $error): void
 	{
-		$httpClient = new Shuttle(
-			handler: new MockHandler([
-				function(Request $request) {
-
-					$requestParams = [
-						"method" => $request->getMethod(),
-						"version" => $request->getHeaderLine("Plaid-Version"),
-						"content" => $request->getHeaderLine("Content-Type"),
-						"scheme" => $request->getUri()->getScheme(),
-						"host" => $request->getUri()->getHost(),
-						"path" => $request->getUri()->getPath(),
-						"params" => \json_decode($request->getBody()->getContents()),
-					];
-
-					return new Response(100, \json_encode($requestParams));
-
-				}
-			])
-		);
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
-		$this->expectException(PlaidRequestException::class);
-		$plaid->items->get("access_token");
+		$this->assertNull($error->getPrevious());
+		$this->assertStringNotContainsString('sensitive', $error->getMessage());
+		$this->assertStringNotContainsString('sensitive', \json_encode($error->__debugInfo()));
 	}
 
-	public function test_3xx_responses_and_above_throw_exception(): void
+	public function test_invalid_json_input_is_rejected_before_io(): void
 	{
-		$httpClient = new Shuttle(
-			handler: new MockHandler([
-				function(Request $request) {
-
-					$requestParams = [
-						"display_message" => "PLAID_ERROR",
-					];
-
-					return new Response(300, \json_encode($requestParams));
-
-				}
-			])
-		);
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
-		$this->expectException(PlaidRequestException::class);
-		$plaid->items->get("access_token");
+		$http = $this->createMock(ClientInterface::class);
+		$http->expects($this->never())->method('sendRequest');
+		$client = new Plaid('id', 'secret', Environment::Sandbox, $http);
+		$this->expectException(InvalidRequestException::class);
+		$client->accounts->list('token', ['bad' => "\xff"]);
 	}
 
-	public function test_invalid_json_when_parsing_response(): void
+	public function test_explicit_zero_values_are_preserved(): void
 	{
-		$httpClient = new Shuttle(
-			handler: new MockHandler([
-				new Response(ResponseStatus::OK, "invalid_json")
-			])
-		);
-
-		$plaid = new Plaid("client_id", "secret");
-		$plaid->setHttpClient($httpClient);
-
-		$this->expectException(UnexpectedValueException::class);
-
-		$plaid->items->get("access_token");
+		$params = $this->getPlaidClient()->bank_transfers->list(offset: 0, origination_account_id: '0')->params;
+		$this->assertSame(0, $params->offset);
+		$this->assertSame('0', $params->origination_account_id);
+		$this->assertObjectNotHasProperty('count', $params);
+		$this->assertSame(0, $this->getPlaidClient()->bank_transfers->listEvents(offset: 0)->params->offset);
 	}
 }

@@ -2,29 +2,25 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Auth extends AbstractResource
+final readonly class Auth extends AbstractResource
 {
 	/**
 	 * Get Auth request.
 	 *
 	 * @param string $access_token
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function get(string $access_token, array $options = []): object
+	public function get(#[\SensitiveParameter] string $access_token, #[\SensitiveParameter] array $options = []): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"auth/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('auth/get', $params);
 	}
 }

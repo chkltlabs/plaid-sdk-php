@@ -2,127 +2,104 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
+use ChkltLabs\Plaid\Responses\ExchangeTokenResponse;
 
-class Items extends AbstractResource
+final readonly class Items extends AbstractResource
 {
 	/**
 	 * Get an Item.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function get(string $access_token): object
+	public function get(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('item/get', $params);
 	}
 
 	/**
 	 * Remove an Item.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function remove(string $access_token): object
+	public function remove(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/remove",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('item/remove', $params);
 	}
 
 	/**
 	 * Create a new Item public token.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createPublicToken(string $access_token): object
+	public function createPublicToken(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/public_token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('item/public_token/create', $params);
 	}
 
 	/**
 	 * Exchange an Item public token for an access token.
 	 *
 	 * @param string $public_token
-	 * @throws PlaidRequestException
-	 * @return object
+	 * @throws PlaidException
+	 * @return ExchangeTokenResponse
 	 */
-	public function exchangeToken(string $public_token): object
+	public function exchangeToken(#[\SensitiveParameter] string $public_token): ExchangeTokenResponse
 	{
 		$params = [
 			"public_token" => $public_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/public_token/exchange",
-			$this->paramsWithClientCredentials($params)
-		);
+		return new ExchangeTokenResponse(...$this->api->postWithStatus('item/public_token/exchange', $params));
 	}
 
 	/**
 	 * Rotate an Item's access token.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function rotateAccessToken(string $access_token): object
+	public function rotateAccessToken(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"item/access_token/invalidate",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('item/access_token/invalidate', $params);
 	}
 
 	/**
 	 * Get an Item's income information.
 	 *
 	 * @param string $access_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getIncome(string $access_token): object
+	public function getIncome(#[\SensitiveParameter] string $access_token): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"income/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('income/get', $params);
 	}
 }

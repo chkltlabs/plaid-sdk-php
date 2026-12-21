@@ -2,30 +2,26 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Accounts extends AbstractResource
+final readonly class Accounts extends AbstractResource
 {
 	/**
 	 * Get all Accounts.
 	 *
 	 * @param string $access_token
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function list(string $access_token, array $options = []): object
+	public function list(#[\SensitiveParameter] string $access_token, #[\SensitiveParameter] array $options = []): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"accounts/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('accounts/get', $params);
 	}
 
 	/**
@@ -33,21 +29,20 @@ class Accounts extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getBalance(string $access_token, array $options = []): object
+	public function getBalance(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"accounts/balance/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('accounts/balance/get', $params);
 	}
 
 	/**
@@ -55,20 +50,19 @@ class Accounts extends AbstractResource
 	 *
 	 * @param string $access_token
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getIdentity(string $access_token, array $options = []): object
+	public function getIdentity(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"identity/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('identity/get', $params);
 	}
 }

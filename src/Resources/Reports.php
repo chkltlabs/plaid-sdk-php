@@ -3,9 +3,9 @@
 namespace ChkltLabs\Plaid\Resources;
 
 use Psr\Http\Message\ResponseInterface;
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Reports extends AbstractResource
+final readonly class Reports extends AbstractResource
 {
 	/**
 	 * Create an Asset Report.
@@ -13,10 +13,14 @@ class Reports extends AbstractResource
 	 * @param array<string> $access_tokens
 	 * @param integer $days_requested
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createAssetReport(array $access_tokens, int $days_requested, array $options = []): object
+	public function createAssetReport(
+		#[\SensitiveParameter] array $access_tokens,
+		int $days_requested,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"access_tokens" => $access_tokens,
@@ -24,11 +28,7 @@ class Reports extends AbstractResource
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/create', $params);
 	}
 
 	/**
@@ -37,10 +37,14 @@ class Reports extends AbstractResource
 	 * @param string $asset_report_token
 	 * @param integer $days_requested
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function refreshAssetReport(string $asset_report_token, int $days_requested, array $options = []): object
+	public function refreshAssetReport(
+		#[\SensitiveParameter] string $asset_report_token,
+		int $days_requested,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token,
@@ -48,11 +52,7 @@ class Reports extends AbstractResource
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/refresh",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/refresh', $params);
 	}
 
 	/**
@@ -60,21 +60,20 @@ class Reports extends AbstractResource
 	 *
 	 * @param string $asset_report_token
 	 * @param array<string> $exclude_accounts
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function filterAssetReport(string $asset_report_token, array $exclude_accounts): object
+	public function filterAssetReport(
+		#[\SensitiveParameter] string $asset_report_token,
+		#[\SensitiveParameter] array $exclude_accounts,
+	): object
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token,
 			"account_ids_to_exclude" => $exclude_accounts
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/filter",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/filter', $params);
 	}
 
 	/**
@@ -82,61 +81,52 @@ class Reports extends AbstractResource
 	 *
 	 * @param string $asset_report_token
 	 * @param boolean $include_insights
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getAssetReport(string $asset_report_token, bool $include_insights = false): object
+	public function getAssetReport(
+		#[\SensitiveParameter] string $asset_report_token,
+		bool $include_insights = false,
+	): object
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token,
 			"include_insights" => $include_insights
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/get', $params);
 	}
 
 	/**
 	 * Get an Asset report in PDF format.
 	 *
 	 * @param string $report_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return ResponseInterface
 	 */
-	public function getAssetReportPdf(string $asset_report_token): ResponseInterface
+	public function getAssetReportPdf(#[\SensitiveParameter] string $asset_report_token): ResponseInterface
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token
 		];
 
-		return $this->sendRequestRawResponse(
-			"post",
-			"asset_report/pdf/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->postRaw('asset_report/pdf/get', $params);
 	}
 
 	/**
 	 * Remove an Asset Report.
 	 *
 	 * @param string $asset_report_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function removeAssetReport(string $asset_report_token): object
+	public function removeAssetReport(#[\SensitiveParameter] string $asset_report_token): object
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/remove",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/remove', $params);
 	}
 
 	/**
@@ -144,40 +134,35 @@ class Reports extends AbstractResource
 	 *
 	 * @param string $asset_report_token
 	 * @param string $auditor_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createAssetReportAuditCopy(string $asset_report_token, string $auditor_id): object
+	public function createAssetReportAuditCopy(
+		#[\SensitiveParameter] string $asset_report_token,
+		string $auditor_id,
+	): object
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token,
 			"auditor_id" => $auditor_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/audit_copy/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/audit_copy/create', $params);
 	}
 
 	/**
 	 * Remove an Audit Copy.
 	 *
 	 * @param string $audit_copy_token
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function removeAssetReportAuditCopy(string $audit_copy_token): object
+	public function removeAssetReportAuditCopy(#[\SensitiveParameter] string $audit_copy_token): object
 	{
 		$params = [
 			"audit_copy_token" => $audit_copy_token
 		];
 
-		return $this->sendRequest(
-			"post",
-			"asset_report/audit_copy/remove",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('asset_report/audit_copy/remove', $params);
 	}
 }

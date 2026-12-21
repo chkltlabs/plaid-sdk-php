@@ -29,8 +29,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/recipient/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("name", $response->params->name);
 		$this->assertEquals("iban", $response->params->iban);
 		$this->assertEquals(
@@ -55,8 +53,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/recipient/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("name", $response->params->name);
 		$this->assertEquals("iban", $response->params->iban);
 		$this->assertFalse(isset($response->params->address));
@@ -74,8 +70,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/recipient/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("name", $response->params->name);
 		$this->assertEquals(
 			(object) [
@@ -103,8 +97,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/recipient/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("rcp_1234", $response->params->recipient_id);
 	}
 
@@ -116,8 +108,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/recipient/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 	}
 
 	public function test_create_payment(): void
@@ -128,8 +118,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/payment/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("rcp_1234", $response->params->recipient_id);
 		$this->assertEquals("ref_5678", $response->params->reference);
 		$this->assertEquals((object) [
@@ -156,8 +144,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/payment/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("rcp_1234", $response->params->recipient_id);
 		$this->assertEquals("ref_5678", $response->params->reference);
 		$this->assertEquals((object) [
@@ -182,8 +168,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/payment/token/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("pmt_1234", $response->params->payment_id);
 	}
 
@@ -195,8 +179,6 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/payment/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("pmt_1234", $response->params->payment_id);
 	}
 
@@ -208,7 +190,5 @@ class PaymentsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/payment_initiation/payment/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 	}
 }

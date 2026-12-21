@@ -2,8 +2,12 @@
 
 namespace ChkltLabs\Plaid\Entities;
 
+use ChkltLabs\Plaid\Internal\RedactsDebugInfo;
+
 class RecipientAddress
 {
+	use RedactsDebugInfo;
+
 	/**
 	 * Street address.
 	 *
@@ -51,11 +55,11 @@ class RecipientAddress
 	 * @param string $country
 	 */
 	public function __construct(
-		string $street,
-		?string $street2,
-		string $city,
-		string $postal_code,
-		string $country)
+		#[\SensitiveParameter] string $street,
+		#[\SensitiveParameter] ?string $street2,
+		#[\SensitiveParameter] string $city,
+		#[\SensitiveParameter] string $postal_code,
+		#[\SensitiveParameter] string $country)
 	{
 		$this->street = $street;
 		$this->street2 = $street2;
@@ -73,7 +77,7 @@ class RecipientAddress
 	{
 		$streetAddress = [$this->street];
 
-		if( $this->street2 ){
+		if ($this->street2 !== null){
 			$streetAddress[] = $this->street2;
 		}
 

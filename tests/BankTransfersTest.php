@@ -35,8 +35,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("idempotency_key", $response->params->idempotency_key);
 		$this->assertEquals("type", $response->params->type);
@@ -66,8 +64,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/cancel", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
 	}
 
@@ -79,8 +75,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
 	}
 
@@ -99,8 +93,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("2019-01-01T00:00:00+00:00", $response->params->start_date);
 		$this->assertEquals("2019-01-31T00:00:00+00:00", $response->params->end_date);
 		$this->assertEquals(100, $response->params->count);
@@ -128,8 +120,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/event/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("2019-01-01T00:00:00+00:00", $response->params->start_date);
 		$this->assertEquals("2019-01-31T00:00:00+00:00", $response->params->end_date);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
@@ -149,8 +139,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/event/sync", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("after_id", $response->params->after_id);
 		$this->assertEquals(100, $response->params->count);
 	}
@@ -167,8 +155,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/migrate_account", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("account_number", $response->params->account_number);
 		$this->assertEquals("routing_number", $response->params->routing_number);
 		$this->assertEquals("account_type", $response->params->account_type);
@@ -182,8 +168,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/balance/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("origination_account_id", $response->params->origination_account_id);
 	}
 }

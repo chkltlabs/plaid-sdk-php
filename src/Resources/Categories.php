@@ -2,18 +2,18 @@
 
 namespace ChkltLabs\Plaid\Resources;
 
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Categories extends AbstractResource
+final readonly class Categories extends AbstractResource
 {
 	/**
 	 * Get all Plaid categories.
 	 *
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
 	public function list(): object
 	{
-		return $this->sendRequest("post", "categories/get");
+		return $this->api->post('categories/get');
 	}
 }
