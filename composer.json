@@ -27,9 +27,16 @@
         }
     },
     "require-dev": {
+        "firebase/php-jwt": "^7.3.1",
         "phpunit/phpunit": "^10.0",
-        "vimeo/psalm": "^6.0",
-        "symfony/var-dumper": "^5.0|^6.0|^7.0"
+        "psr/simple-cache": "^3.0",
+        "symfony/var-dumper": "^5.0|^6.0|^7.0",
+        "vimeo/psalm": "^6.0"
+    },
+    "suggest": {
+        "ext-openssl": "Required for inbound webhook verification.",
+        "firebase/php-jwt": "Install ^7.3.1 for inbound webhook verification.",
+        "psr/simple-cache": "Provide a PSR-16 cache to share webhook verification keys between workers."
     },
     "autoload-dev": {
         "psr-4": {

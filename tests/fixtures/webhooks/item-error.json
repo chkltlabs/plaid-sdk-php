@@ -1,0 +1,12 @@
+{
+  "webhook_type": "ITEM",
+  "webhook_code": "ERROR",
+  "item_id": "test-item",
+  "error": {
+    "error_type": "ITEM_ERROR",
+    "error_code": "ITEM_LOGIN_REQUIRED",
+    "error_message": "Sandbox test",
+    "display_message": null
+  },
+  "environment": "sandbox"
+}

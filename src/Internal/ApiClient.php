@@ -20,6 +20,7 @@ final class ApiClient
 {
 	use PrivateState;
 
+	private ?WebhookVerifier $webhookVerifier = null;
 	private readonly RequestFactoryInterface $requestFactory;
 	private readonly StreamFactoryInterface $streamFactory;
 
@@ -39,6 +40,14 @@ final class ApiClient
 
 		$this->requestFactory = $requestFactory ?? new RequestFactory;
 		$this->streamFactory = $streamFactory ?? new StreamFactory;
+	}
+
+	public function webhookVerifier(): WebhookVerifier
+	{
+		return $this->webhookVerifier ??= new WebhookVerifier(
+			$this->environment,
+			\hash('sha256', 'plaid.webhook.' . $this->environment->value . '.' . $this->clientId),
+		);
 	}
 
 	public function post(string $path, #[\SensitiveParameter] array $params = []): \stdClass
