@@ -13,6 +13,36 @@ use ChkltLabs\Plaid\Tests\TestCase;
  */
 class TokensTest extends TestCase
 {
+	public function test_explicit_booleans_survive_update_mode_filtering(): void
+	{
+		foreach( [false, true] as $enabled ){
+			$params = $this->getPlaidClient()->tokens->create(
+				"client_name", "en", ["US"], new User("usr_12345"),
+				access_token: "access_token",
+				update: ["account_selection_enabled" => false],
+				enable_multi_item_link: $enabled
+			)->params;
+
+			$this->assertSame($enabled, $params->enable_multi_item_link);
+			$this->assertFalse($params->update->account_selection_enabled);
+			$this->assertObjectNotHasProperty("products", $params);
+			$this->assertObjectNotHasProperty("optional_products", $params);
+			$this->assertObjectNotHasProperty("webhook", $params);
+		}
+	}
+
+	public function test_null_link_options_remain_omitted(): void
+	{
+		$params = $this->getPlaidClient()->tokens->create(
+			"client_name", "en", ["US"], new User("usr_12345"),
+			products: null, webhook: "", enable_multi_item_link: null
+		)->params;
+
+		$this->assertObjectNotHasProperty("products", $params);
+		$this->assertObjectNotHasProperty("webhook", $params);
+		$this->assertObjectNotHasProperty("enable_multi_item_link", $params);
+	}
+
 	public function test_required_parameters(): void
 	{
 		$response = $this->getPlaidClient()->tokens->create(

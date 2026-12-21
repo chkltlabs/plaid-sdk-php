@@ -15,7 +15,7 @@ class Tokens extends AbstractResource
 	 * @param string $language Possible values are: en, fr, es, nl
 	 * @param array<string> $country_codes Possible values are: CA, FR, IE, NL, ES, GB, US
 	 * @param User $user
-	 * @param array<string> $products Possible values are: transactions, auth, identity, income, assets, investments, liabilities, payment_initiation
+	 * @param array<string>|null $products Possible values are: transactions, auth, identity, income, assets, investments, liabilities, payment_initiation
 	 * @param array<string> $required_if_supported_products Possible values are: transactions, auth, identity, income, assets, investments, liabilities, payment_initiation
 	 * @param array<string> $optional_products Possible values are: transactions, auth, identity, income, assets, investments, liabilities, payment_initiation
 	 * @param array<string> $additional_consented_products Possible values are: transactions, auth, identity, income, assets, investments, liabilities, payment_initiation
@@ -85,27 +85,18 @@ class Tokens extends AbstractResource
 		?string $user_id = null
 	): object {
 
-		//all defined params show here, including ones left null
-		//so, filter out the nulls
-		$params = array_filter(get_defined_vars(), function ($var) {
-			return !empty($var);
-		});
-
-		//perform any data transformation
-		$params["user"] = $params["user"]->toArray();
-
-		if( isset($params["account_filters"]) ){
-			$params["account_filters"] = $params["account_filters"]->toArray();
+		// Preserve the existing omission rules, including empty product lists in update mode.
+		$params = \array_filter(\get_defined_vars());
+		if( $enable_multi_item_link === false ){
+			$params["enable_multi_item_link"] = false;
 		}
 
-		if( isset($params["payment_id"]) ){
-			$params["payment_initiation"] = [
-				"payment_id" => $params["payment_id"]
-			];
-			unset($params["payment_id"]);
+		$params["user"] = $user->toArray();
+
+		if( $account_filters !== null ){
+			$params["account_filters"] = $account_filters->toArray();
 		}
 
-		//pass to plaid
 		return $this->sendRequest(
 			"post",
 			"link/token/create",

@@ -11,6 +11,7 @@ use ChkltLabs\Plaid\Plaid;
 use ChkltLabs\Plaid\PlaidRequestException;
 use UnexpectedValueException;
 
+/** @psalm-consistent-constructor */
 abstract class AbstractResource
 {
 	/**
@@ -62,14 +63,16 @@ abstract class AbstractResource
 	 * @param string $client_id
 	 * @param string $client_secret
 	 * @param string $hostname
+	 * @param bool $strictResponses Reject non-object JSON responses.
 	 */
 	public function __construct(
 		ClientInterface $httpClient,
 		RequestFactoryInterface $requestFactory,
 		StreamFactoryInterface $streamFactory,
-		string $client_id,
-		string $client_secret,
-		string $hostname)
+		#[\SensitiveParameter] string $client_id,
+		#[\SensitiveParameter] string $client_secret,
+		string $hostname,
+		private bool $strictResponses = false)
 	{
 		$this->httpClient = $httpClient;
 		$this->requestFactory = $requestFactory;
@@ -103,7 +106,7 @@ abstract class AbstractResource
 	 * @throws UnexpectedValueException
 	 * @return object
 	 */
-	protected function sendRequest(string $method, string $path, array $params = []): object
+	protected function sendRequest(string $method, string $path, #[\SensitiveParameter] array $params = []): object
 	{
 		$response = $this->sendRequestRawResponse($method, $path, $params);
 
@@ -111,6 +114,10 @@ abstract class AbstractResource
 
 		if( \json_last_error() !== JSON_ERROR_NONE ){
 			throw new UnexpectedValueException("Invalid JSON response returned by Plaid");
+		}
+
+		if( $this->strictResponses && !\is_object($payload) ){
+			throw new UnexpectedValueException("Expected a JSON object from Plaid");
 		}
 
 		return (object) $payload;
@@ -125,7 +132,7 @@ abstract class AbstractResource
 	 * @throws PlaidRequestException
 	 * @return ResponseInterface
 	 */
-	protected function sendRequestRawResponse(string $method, string $path, array $params = []): ResponseInterface
+	protected function sendRequestRawResponse(string $method, string $path, #[\SensitiveParameter] array $params = []): ResponseInterface
 	{
 		$response = $this->httpClient->sendRequest(
 			$this->buildRequest($method, $path, $params)
@@ -146,7 +153,7 @@ abstract class AbstractResource
 	 * @param array<array-key,mixed> $params
 	 * @return RequestInterface
 	 */
-	protected function buildRequest(string $method, string $path, array $params = []): RequestInterface
+	protected function buildRequest(string $method, string $path, #[\SensitiveParameter] array $params = []): RequestInterface
 	{
 		$body = \json_encode((object) $params);
 
@@ -155,7 +162,7 @@ abstract class AbstractResource
 		}
 
 		return $this->requestFactory
-			->createRequest($method, $this->hostname . \trim($path, "/"))
+			->createRequest(\strtoupper($method), $this->hostname . \trim($path, "/"))
 			->withHeader("Plaid-Version", Plaid::API_VERSION)
 			->withHeader("Content-Type", "application/json")
 			->withBody($this->streamFactory->createStream($body));

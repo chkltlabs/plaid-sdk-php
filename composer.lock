@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9d7903e88ea7291fdecaead5ba1f13bd",
+    "content-hash": "dcf7906e0d8c3db722fc735c83e6baab",
     "packages": [
         {
             "name": "nimbly/capsule",

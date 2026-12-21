@@ -4,11 +4,11 @@ namespace ChkltLabs\Plaid;
 
 use Nimbly\Capsule\Factory\RequestFactory;
 use Nimbly\Capsule\Factory\StreamFactory;
+use Nimbly\Shuttle\Handler\CurlHandler;
 use Nimbly\Shuttle\Shuttle;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
-use ReflectionClass;
 use ChkltLabs\Plaid\Resources\AbstractResource;
 use UnexpectedValueException;
 
@@ -89,7 +89,7 @@ class Plaid
 	/**
 	 * Resource instance cache.
 	 *
-	 * @var array<AbstractResource>
+	 * @var array<string,AbstractResource>
 	 */
 	protected $resource_cache = [];
 
@@ -97,12 +97,14 @@ class Plaid
 	 * @param string $client_id
 	 * @param string $client_secret
 	 * @param string $environment Possible values are: production, development, sandbox
+	 * @param bool $strictResponses Reject non-object JSON instead of casting it to an object.
 	 * @throws UnexpectedValueException
 	 */
 	public function __construct(
-		string $client_id,
-		string $client_secret,
-		string $environment = "production")
+		#[\SensitiveParameter] string $client_id,
+		#[\SensitiveParameter] string $client_secret,
+		string $environment = "production",
+		private bool $strictResponses = false)
 	{
 		if( !\array_key_exists($environment, $this->plaidEnvironments) ){
 			throw new UnexpectedValueException("Invalid environment. Environment must be one of: production, development, or sandbox.");
@@ -124,32 +126,43 @@ class Plaid
 	{
 		if( !isset($this->resource_cache[$resource]) ){
 
-			$resource = \str_replace([" "], "", \ucwords(\str_replace(["_"], " ", $resource)));
+			$name = \str_replace(" ", "", \ucwords(\str_replace("_", " ", $resource)));
 
-			$resource_class = "\\ChkltLabs\\Plaid\\Resources\\" . $resource;
+			$resource_class = "\\ChkltLabs\\Plaid\\Resources\\" . $name;
 
-			if( !\class_exists($resource_class) ){
-				throw new UnexpectedValueException("Unknown Plaid resource: {$resource}");
+			if( !\is_subclass_of($resource_class, AbstractResource::class) ){
+				throw new UnexpectedValueException("Unknown Plaid resource: {$name}");
 			}
 
-			$reflectionClass = new ReflectionClass($resource_class);
-
-			/**
-			 * @var AbstractResource $resource_instance
-			 */
-			$resource_instance = $reflectionClass->newInstanceArgs([
+			$this->resource_cache[$resource] = new $resource_class(
 				$this->getHttpClient(),
 				$this->getRequestFactory(),
 				$this->getStreamFactory(),
 				$this->client_id,
 				$this->client_secret,
-				$this->plaidEnvironments[$this->environment]
-			]);
-
-			$this->resource_cache[$resource] = $resource_instance;
+				$this->plaidEnvironments[$this->environment],
+				$this->strictResponses
+			);
 		}
 
 		return $this->resource_cache[$resource];
+	}
+
+	/**
+	 * Build a Shuttle client with redirects disabled and timeouts in seconds.
+	 */
+	public static function createNonRedirectingClient(int $connectTimeout = 5, int $timeout = 20): Shuttle
+	{
+		if( $connectTimeout < 1 || $timeout < 1 ){
+			throw new \InvalidArgumentException("Timeouts must be positive seconds.");
+		}
+
+		return new Shuttle(handler: new CurlHandler([
+			CURLOPT_FOLLOWLOCATION => false,
+			CURLOPT_MAXREDIRS => 0,
+			CURLOPT_CONNECTTIMEOUT => $connectTimeout,
+			CURLOPT_TIMEOUT => $timeout,
+		]));
 	}
 
 	/**
@@ -161,6 +174,7 @@ class Plaid
 	public function setHttpClient(ClientInterface $httpClient): void
 	{
 		$this->httpClient = $httpClient;
+		$this->resource_cache = [];
 	}
 
 	/**
@@ -186,6 +200,7 @@ class Plaid
 	public function setRequestFactory(RequestFactoryInterface $requestFactory): void
 	{
 		$this->requestFactory = $requestFactory;
+		$this->resource_cache = [];
 	}
 
 	/**
@@ -211,6 +226,7 @@ class Plaid
 	public function setStreamFactory(StreamFactoryInterface $streamFactory): void
 	{
 		$this->streamFactory = $streamFactory;
+		$this->resource_cache = [];
 	}
 
 	/**

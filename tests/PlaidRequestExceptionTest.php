@@ -11,6 +11,36 @@ use ChkltLabs\Plaid\PlaidRequestException;
  */
 class PlaidRequestExceptionTest extends TestCase
 {
+	public function test_log_context_excludes_messages_and_credentials_without_modifying_payload(): void
+	{
+		$payload = [
+			"error_type" => "ITEM_ERROR",
+			"error_code" => "ITEM_LOGIN_REQUIRED",
+			"request_id" => "req-123",
+			"display_message" => "User-facing message",
+			"error_message" => "Private diagnostic",
+			"secret" => "private",
+			"causes" => [["access_token" => "sensitive"]],
+		];
+		$exception = new PlaidRequestException(new Response(400, \json_encode($payload)));
+		$this->assertSame([
+			"http_status" => 400,
+			"error_type" => "ITEM_ERROR",
+			"error_code" => "ITEM_LOGIN_REQUIRED",
+			"request_id" => "req-123",
+		], $exception->getLogContext());
+		$this->assertSame("User-facing message", $exception->getMessage());
+		$this->assertSame("private", $exception->getResponse()->secret);
+	}
+
+	public function test_log_context_ignores_invalid_identifiers_and_non_json_responses(): void
+	{
+		foreach( ['{"error_code":[],"request_id":"line\nbreak","error_type":null}', "Bad Gateway"] as $body ){
+			$exception = new PlaidRequestException(new Response(502, $body));
+			$this->assertSame(["http_status" => 502], $exception->getLogContext());
+		}
+	}
+
 	public function test_getting_code_from_exception(): void
 	{
 		$response = new Response(
