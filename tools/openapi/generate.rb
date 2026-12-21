@@ -283,6 +283,15 @@ end
 files['docs/operations.md'] = index
 generate_webhooks(files)
 generate_pagination(files, operations)
+oauth = HEADER + "namespace ChkltLabs\\Plaid\\Generated;\n\nfinal class OAuthScopes\n{\n\tpublic const OPERATIONS = [\n"
+operations.each do |op|
+  security = spec.dig('paths', op[:path], op[:method].downcase, 'security') || []
+  scopes = security.filter_map { |entry| entry['oauth2'] }.flatten
+  next if scopes.empty?
+  raise op[:path] unless scopes.all? { |scope| scope.match?(/\A[\w:.-]+\z/) }
+  oauth << "\t\t'#{op[:path][1..]}' => ['#{scopes.join("', '")}'],\n"
+end
+files['src/Generated/OAuthScopes.php'] = oauth + "\t];\n}\n"
 stale = Dir.glob('src/Generated/**/*.php', base: ROOT) - files.keys
 files.each do |path, contents|
   full = File.join(ROOT, path)

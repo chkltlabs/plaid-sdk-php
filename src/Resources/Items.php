@@ -7,6 +7,19 @@ use ChkltLabs\Plaid\Responses\ExchangeTokenResponse;
 
 final readonly class Items extends AbstractResource
 {
+	public function health(#[\SensitiveParameter] string $accessToken): \ChkltLabs\Plaid\Responses\ItemHealth
+	{
+		[$response, $status] = $this->api->postWithStatus('item/get', ['access_token' => $accessToken]);
+		$item = $response->item ?? null;
+		if (!$item instanceof \stdClass || !\is_array($item->available_products ?? null)
+			|| (isset($item->error) && !$item->error instanceof \stdClass)
+			|| (isset($item->consent_expiration_time) && (!\is_string($item->consent_expiration_time)
+				|| \strtotime($item->consent_expiration_time) === false))) {
+			throw new \ChkltLabs\Plaid\Exceptions\InvalidResponseException('item/get', $status, $response->request_id ?? null);
+		}
+		return \ChkltLabs\Plaid\Responses\ItemHealth::assess($item);
+	}
+
 	/**
 	 * Get an Item.
 	 *

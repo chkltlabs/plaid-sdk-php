@@ -17,6 +17,8 @@ final readonly class Plaid
 
 	public const API_VERSION = '2020-09-14';
 
+	private ApiClient $client;
+	public OAuth\OAuth $oauth;
 	public Generated\Api $api;
 	public Pagination $pagination;
 	public Resources\Accounts $accounts;
@@ -43,8 +45,15 @@ final readonly class Plaid
 		?RequestFactoryInterface $requestFactory = null,
 		?StreamFactoryInterface $streamFactory = null,
 		int $verificationTimeout = 5,
+		?RetryPolicy $retryPolicy = null,
+		?callable $observer = null,
+		?OAuth\Session $oauthSession = null,
 	) {
-		$api = new ApiClient($clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory, $verificationTimeout);
+		$this->client = $api = new ApiClient(
+			$clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory, $verificationTimeout,
+			$retryPolicy, $observer === null ? null : \Closure::fromCallable($observer), $oauthSession,
+		);
+		$this->oauth = new OAuth\OAuth($api);
 
 		$this->api = new Generated\Api($api);
 		$this->pagination = new Pagination($this->api);
@@ -63,6 +72,12 @@ final readonly class Plaid
 		$this->tokens = new Resources\Tokens($api);
 		$this->transactions = new Resources\Transactions($api);
 		$this->webhooks = new Resources\Webhooks($api);
+	}
+
+	/** Use the injected Guzzle client, an explicit async transport or the bundled async defaults. */
+	public function async(?\GuzzleHttp\ClientInterface $httpClient = null): AsyncClient
+	{
+		return $this->client->async($httpClient);
 	}
 
 	/** Connection and total timeouts are in seconds. */
