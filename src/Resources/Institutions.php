@@ -6,6 +6,15 @@ use ChkltLabs\Plaid\PlaidException;
 
 final readonly class Institutions extends AbstractResource
 {
+	/** @return \Generator<int, \stdClass> */
+	public function iterate(array $countryCodes, int $count = 100, array $options = [], int $maxPages = 1000): \Generator
+	{
+		$pagination = new \ChkltLabs\Plaid\Pagination(new \ChkltLabs\Plaid\Generated\Api($this->api));
+		return $pagination->iterate('institutionsGet', [
+			'country_codes' => $countryCodes, 'count' => $count, 'options' => $options,
+		], $maxPages);
+	}
+
 	/**
 	 * Get a specific Insitution.
 	 *

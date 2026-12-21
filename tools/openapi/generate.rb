@@ -7,6 +7,7 @@ require 'fileutils'
 require 'open-uri'
 require 'set'
 require_relative 'webhooks'
+require_relative 'pagination'
 
 REVISION = '92608f27be925d4ca7e22544db7a91348cb2732d'
 SHA256 = 'bd162695493dc8faf3a020229ae4c683c10ddc471f706d026a1b1e8d1c158c8b'
@@ -281,6 +282,7 @@ operations.each do |op|
 end
 files['docs/operations.md'] = index
 generate_webhooks(files)
+generate_pagination(files, operations)
 stale = Dir.glob('src/Generated/**/*.php', base: ROOT) - files.keys
 files.each do |path, contents|
   full = File.join(ROOT, path)

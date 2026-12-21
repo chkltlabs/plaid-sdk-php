@@ -8,6 +8,13 @@ use ChkltLabs\Plaid\PlaidException;
 
 final readonly class BankTransfers extends AbstractResource
 {
+	/** @return \Generator<int, \stdClass> */
+	public function iterate(#[\SensitiveParameter] array $request = [], int $maxPages = 1000): \Generator
+	{
+		$pagination = new \ChkltLabs\Plaid\Pagination(new \ChkltLabs\Plaid\Generated\Api($this->api));
+		return $pagination->iterate('bankTransferList', $request, $maxPages);
+	}
+
 	/**
 	 * Create a new bank transfer.
 	 *
