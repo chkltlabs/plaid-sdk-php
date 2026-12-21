@@ -43,7 +43,7 @@ class SandboxTest extends TestCase
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
-		$this->assertEquals("/sandbox/item/reset_verification_status", $response->path);
+		$this->assertEquals("/sandbox/item/set_verification_status", $response->path);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 		$this->assertEquals("verification_status", $response->params->verification_status);

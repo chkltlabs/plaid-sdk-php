@@ -87,7 +87,7 @@ final class TokensTest extends TestCase
 	public function test_payload_path_covers_every_legacy_parameter(): void
 	{
 		$fixture = \json_decode(\file_get_contents(__DIR__ . '/fixtures/operations.json'))->{'tokens.create'};
-		$names = \array_map(fn($part) => \explode('=', $part)[0], \explode(',', $fixture->signature));
+		$names = \array_map(fn($part) => \explode('=', $part)[0], \explode(',', $fixture->legacy_signature));
 		$fields = self::BASE + [
 			'required_if_supported_products' => ['identity'], 'optional_products' => ['auth'],
 			'additional_consented_products' => ['assets'], 'webhook' => 'https://example.com/webhook',

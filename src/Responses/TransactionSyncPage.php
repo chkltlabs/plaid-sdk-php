@@ -5,6 +5,9 @@ namespace ChkltLabs\Plaid\Responses;
 final readonly class TransactionSyncPage extends JsonResponse
 {
 	/** @var list<\stdClass> */
+	public array $accounts;
+	public string $transactions_update_status;
+	/** @var list<\stdClass> */
 	public array $added;
 	/** @var list<\stdClass> */
 	public array $modified;
@@ -17,6 +20,8 @@ final readonly class TransactionSyncPage extends JsonResponse
 	public function __construct(#[\SensitiveParameter] \stdClass $payload, int $status)
 	{
 		parent::__construct($payload, 'transactions/sync', $status);
+		$this->accounts = $this->records('accounts');
+		$this->transactions_update_status = $this->string('transactions_update_status');
 		$this->added = $this->records('added');
 		$this->modified = $this->records('modified');
 		$this->removed = $this->records('removed');

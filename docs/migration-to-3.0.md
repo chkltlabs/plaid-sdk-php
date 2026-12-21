@@ -10,6 +10,7 @@ If you only call `$plaid->accounts->list($accessToken)`, keep that line. Start w
 | `setHttpClient`, `setRequestFactory`, `setStreamFactory` and corresponding getters | Inject dependencies once. Keep references in the application container. |
 | `strictResponses` | Remove the argument. Strict JSON object validation is always on. |
 | `$plaid->tokens->create(...)` | Choose [a new Item](#create-link-tokens), [repair](#repair-an-existing-item) or [advanced options](#migrate-advanced-link-options). |
+| `items->getIncome`, Dwolla or bank transfer calls | Review the [route and field changes](#review-route-and-field-changes). |
 | Mutable `stdClass` results for Link creation, exchange and sync | Read the same fields on [typed results](#read-results). |
 | `PlaidRequestException`, raw HTTP exceptions and `UnexpectedValueException` | [Catch by failure type](#handle-errors). |
 | Subclassed clients, manually constructed resources or serialized SDK objects | [Create a client per configuration](#migrate-workers-and-subclasses). |
@@ -168,6 +169,26 @@ $result = $plaid->tokens->create($request);
 | All other optional arguments | Keep their snake_case names and nesting, including `payment_initiation.payment_id`, `update` and `additional_consented_products`. Omit unused placeholders. |
 
 Never add client credentials to the payload. Compare `$request->toArray()` against the expected JSON body with synthetic data. Avoid unqualified `array_filter()` calls that would remove `false` or `0`. Across endpoints, valid zero values such as `offset: 0` will be sent. Known Link object fields accept associative arrays or `stdClass`. Use `new stdClass()` for an empty JSON object. Empty product and country lists are invalid. New product names and additional payload keys pass through. The SDK checks the shape of the request and leaves product eligibility to Plaid. A sync `count` outside 1–500 now fails before any HTTP request.
+
+## Review route and field changes
+
+The 15 shortcut resources keep 58 of the 59 method names from 2.1. You can adopt [generated models](api.md) one endpoint at a time. Search the [operation index](operations.md) by URL, then call that method on `$plaid->api`. It accepts a typed request or an associative array and returns a generated JSON model or a PSR-7 response. For example, `$plaid->api->accountsGet(['access_token' => $accessToken])` returns an `AccountsGetResponse`. Keep using `$plaid->accounts->list($accessToken)` for the existing object shape.
+
+| 2.1 usage | Migration action |
+| --- | --- |
+| `items->getIncome` | Removed. Plaid no longer lists `/income/get`. Select the appropriate [Income product](https://plaid.com/docs/income/) and review its permissions, consent, token requirements and result structure. There is no automatic conversion. |
+| `processors->createDwollaToken` | The deprecated shortcut now calls `/processor/token/create` with `processor=dwolla`. Prefer `processors->createToken($accessToken, $accountId, 'dwolla')`. Update route matchers. |
+| `sandbox->setVerificationStatus` | Change the expected URL to `/sandbox/item/set_verification_status`. |
+| `payments->list($options)` | Pass `count`, `cursor` and `consent_id` directly in the array. Update tests that expect a nested `options` object. |
+| `bank_transfers->listEvents` | The PHP argument remains `event_type`. Expect the JSON key `event_types`. |
+| `bank_transfers->syncEvents` | Pass an integer `after_id`, starting at `0`. Validate stored string cursors before conversion. |
+| `bank_transfers->create` | The description limit is now 10 bytes. `AccountHolder::toArray()` sends `email_address` in place of `email`. Review stored payloads. |
+| `transactions->sync` | Include `accounts` and `transactions_update_status` in success fixtures. Both are now required typed properties. |
+| `tokens->create` | The result also exposes `hosted_link_url` and `user_id` when supplied. For additional product fields use `LinkTokenRequest::fromArray()` or `$plaid->api->linkTokenCreate(...)`. |
+
+The shortcuts also accept Item removal reasons, recipient pagination, payment options and user ID, report options and user tokens, processor balance options, Sandbox user and webhook options, and a wire routing number for account migration. Check [shortcut signatures](../README.md#resource-reference) if your code reflects on parameter counts or generates mocks. The generated API exposes the full nested field sets.
+
+Review methods marked `@deprecated` before adding new consumers. For example, legacy bank transfers and modern Transfer have separate workflows. Do not replay financial operations against a replacement endpoint during migration.
 
 ## Read results
 

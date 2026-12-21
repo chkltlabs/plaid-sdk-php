@@ -18,7 +18,7 @@ use ReflectionMethod;
  */
 final class OperationContractTest extends TestCase
 {
-	/** Recorded from 448c53c with synthetic required arguments, excluding body credentials. */
+	/** 3.0 shortcut fixtures, adapted from the 448c53c baseline with synthetic arguments. */
 	public static function operations(): array
 	{
 		$fixtures = \json_decode(\file_get_contents(__DIR__ . '/fixtures/operations.json'), flags: JSON_THROW_ON_ERROR);
@@ -34,6 +34,9 @@ final class OperationContractTest extends TestCase
 		$operations = [];
 		foreach ((new ReflectionClass(Plaid::class))->getProperties() as $property) {
 			$this->assertTrue($property->isReadOnly());
+			if ($property->name === 'api') {
+				continue;
+			}
 			$class = new ReflectionClass($property->getType()->getName());
 			foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
 				if ($method->class === $class->name) {
@@ -55,7 +58,7 @@ final class OperationContractTest extends TestCase
 
 		foreach ($operation->getParameters() as $parameter) {
 			$signature[] = $parameter->name . ($parameter->isOptional() ? '=' . \json_encode($parameter->getDefaultValue()) : '');
-			if ($parameter->isOptional()) {
+			if ($parameter->isOptional() && !($method === 'getAssetReport' && $parameter->name === 'asset_report_token')) {
 				continue;
 			}
 			$arguments[] = match ((string) $parameter->getType()) {
@@ -69,7 +72,7 @@ final class OperationContractTest extends TestCase
 			};
 		}
 
-		$expected = $resource === 'tokens' && $method === 'create' ? 'request' : $fixture->signature;
+		$expected = $fixture->signature;
 		$this->assertSame($expected, \implode(',', $signature));
 		$type = $operation->getReturnType()->getName();
 		$this->assertSame($fixture->result, $type === 'object' ? $type : (new ReflectionClass($type))->getShortName());

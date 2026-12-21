@@ -78,7 +78,7 @@ final readonly class LinkTokenRequest
 				'access_token', 'user_id', 'user_token', 'institution_id', 'android_package_name',
 				'link_customization_name', 'consumer_report_permissible_purpose', 'webhook', 'redirect_uri'
 					=> self::requireString($value, $field),
-				'products', 'optional_products', 'required_if_supported_products', 'additional_consented_products'
+				'products', 'access_tokens', 'optional_products', 'required_if_supported_products', 'additional_consented_products'
 					=> self::requireList($value, $field),
 				'user', 'account_filters', 'institution_data', 'eu_config', 'payment_initiation',
 				'income_verification', 'cra_options', 'auth', 'transfer', 'update', 'identity_verification',
@@ -100,7 +100,7 @@ final readonly class LinkTokenRequest
 				self::requireBool($update[$field], "update.{$field}");
 			}
 		}
-		if (!isset($fields['products']) && !isset($fields['access_token']) && !($update['user'] ?? false)) {
+		if (!isset($fields['products']) && !isset($fields['access_token']) && !isset($fields['access_tokens']) && !($update['user'] ?? false)) {
 			throw new InvalidRequestException('products', self::OPERATION);
 		}
 

@@ -45,11 +45,11 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals(
 			(object) [
 				"legal_name" => "Test Name",
-				"email" => "test@example.com"
+				"email_address" => "test@example.com"
 			],
 			$response->params->user
 		);
-		$this->assertEquals("descript", $response->params->description);
+		$this->assertEquals("descriptio", $response->params->description);
 		$this->assertEquals("ach_class", $response->params->ach_class);
 		$this->assertEquals("custom_tag", $response->params->custom_tag);
 		$this->assertEquals((object) ["meta1" => "value1"], $response->params->metadata);
@@ -128,18 +128,19 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals(100, $response->params->count);
 		$this->assertEquals(500, $response->params->offset);
 		$this->assertEquals("asc", $response->params->direction);
+		$this->assertSame(["type1"], $response->params->event_types);
 		$this->assertEquals("origination_account_id", $response->params->origination_account_id);
 	}
 
 	public function test_sync_events(): void
 	{
-		$response = $this->getPlaidClient()->bank_transfers->syncEvents("after_id", 100);
+		$response = $this->getPlaidClient()->bank_transfers->syncEvents(0, 100);
 
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/event/sync", $response->path);
-		$this->assertEquals("after_id", $response->params->after_id);
+		$this->assertSame(0, $response->params->after_id);
 		$this->assertEquals(100, $response->params->count);
 	}
 

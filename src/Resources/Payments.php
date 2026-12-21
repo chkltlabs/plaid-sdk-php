@@ -66,9 +66,19 @@ final readonly class Payments extends AbstractResource
 	 * @throws PlaidException
 	 * @return object
 	 */
-	public function listRecipients(): object
+	public function listRecipients(?int $count = null, #[\SensitiveParameter] ?string $cursor = null): object
 	{
-		return $this->api->post('payment_initiation/recipient/list');
+		$params = [];
+
+		if ($count !== null) {
+			$params["count"] = $count;
+		}
+
+		if ($cursor !== null) {
+			$params["cursor"] = $cursor;
+		}
+
+		return $this->api->post('payment_initiation/recipient/list', $params);
 	}
 
 	/**
@@ -88,6 +98,8 @@ final readonly class Payments extends AbstractResource
 		float $amount,
 		string $currency,
 		?PaymentSchedule $payment_schedule = null,
+		#[\SensitiveParameter] ?array $options = null,
+		#[\SensitiveParameter] ?string $user_id = null,
 	): object
 	{
 		$params = [
@@ -107,6 +119,14 @@ final readonly class Payments extends AbstractResource
 			];
 		}
 
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
+
+		if ($user_id !== null) {
+			$params["user_id"] = $user_id;
+		}
+
 		return $this->api->post('payment_initiation/payment/create', $params);
 	}
 
@@ -116,6 +136,7 @@ final readonly class Payments extends AbstractResource
 	 * @param string $payment_id
 	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function createToken(#[\SensitiveParameter] string $payment_id): object
 	{
@@ -151,10 +172,9 @@ final readonly class Payments extends AbstractResource
 	 */
 	public function list(#[\SensitiveParameter] array $options = []): object
 	{
-		$params = [
-			"options" => (object) $options
-		];
-
+		$params = \ChkltLabs\Plaid\Generated\Model\PaymentInitiationPaymentListRequest::body(
+			$options, 'payment_initiation/payment/list'
+		);
 		return $this->api->post('payment_initiation/payment/list', $params);
 	}
 }

@@ -30,11 +30,23 @@ final readonly class Items extends AbstractResource
 	 * @throws PlaidException
 	 * @return object
 	 */
-	public function remove(#[\SensitiveParameter] string $access_token): object
+	public function remove(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] ?string $reason_code = null,
+		#[\SensitiveParameter] ?string $reason_note = null,
+	): object
 	{
 		$params = [
 			"access_token" => $access_token
 		];
+
+		if ($reason_code !== null) {
+			$params["reason_code"] = $reason_code;
+		}
+
+		if ($reason_note !== null) {
+			$params["reason_note"] = $reason_note;
+		}
 
 		return $this->api->post('item/remove', $params);
 	}
@@ -45,6 +57,7 @@ final readonly class Items extends AbstractResource
 	 * @param string $access_token
 	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function createPublicToken(#[\SensitiveParameter] string $access_token): object
 	{
@@ -85,21 +98,5 @@ final readonly class Items extends AbstractResource
 		];
 
 		return $this->api->post('item/access_token/invalidate', $params);
-	}
-
-	/**
-	 * Get an Item's income information.
-	 *
-	 * @param string $access_token
-	 * @throws PlaidException
-	 * @return object
-	 */
-	public function getIncome(#[\SensitiveParameter] string $access_token): object
-	{
-		$params = [
-			"access_token" => $access_token
-		];
-
-		return $this->api->post('income/get', $params);
 	}
 }

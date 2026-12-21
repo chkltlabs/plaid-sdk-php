@@ -63,15 +63,4 @@ class ItemsTest extends TestCase
 		$this->assertEquals("/item/access_token/invalidate", $response->path);
 		$this->assertEquals("access_token", $response->params->access_token);
 	}
-
-	public function test_get_income(): void
-	{
-		$response = $this->getPlaidClient()->items->getIncome("access_token");
-
-		$this->assertEquals("POST", $response->method);
-		$this->assertEquals("2020-09-14", $response->version);
-		$this->assertEquals("application/json", $response->content);
-		$this->assertEquals("/income/get", $response->path);
-		$this->assertEquals("access_token", $response->params->access_token);
-	}
 }

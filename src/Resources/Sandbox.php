@@ -18,13 +18,24 @@ final readonly class Sandbox extends AbstractResource
 	public function createPublicToken(
 		string $institution_id,
 		array $initial_products,
-		#[\SensitiveParameter] array $options = []): object
+		#[\SensitiveParameter] array $options = [],
+		#[\SensitiveParameter] ?string $user_id = null,
+		#[\SensitiveParameter] ?string $user_token = null,
+	): object
 	{
 		$params = [
 			"institution_id" => $institution_id,
 			"initial_products" => $initial_products,
 			"options" => (object) $options
 		];
+
+		if ($user_id !== null) {
+			$params["user_id"] = $user_id;
+		}
+
+		if ($user_token !== null) {
+			$params["user_token"] = $user_token;
+		}
 
 		return $this->api->post('sandbox/public_token/create', $params);
 	}
@@ -46,7 +57,7 @@ final readonly class Sandbox extends AbstractResource
 	}
 
 	/**
-	 * Reset an Item's verification status.
+	 * Set an Item's verification status.
 	 *
 	 * @param string $access_token
 	 * @param string $account_id
@@ -65,7 +76,7 @@ final readonly class Sandbox extends AbstractResource
 			"verification_status" => $verification_status
 		];
 
-		return $this->api->post('sandbox/item/reset_verification_status', $params);
+		return $this->api->post('sandbox/item/set_verification_status', $params);
 	}
 
 	/**
@@ -78,12 +89,23 @@ final readonly class Sandbox extends AbstractResource
 	 */
 	public function fireWebhook(
 		#[\SensitiveParameter] string $access_token,
-		string $webhook_code = "DEFAULT_UPDATE"): object
+		string $webhook_code = "DEFAULT_UPDATE",
+		#[\SensitiveParameter] ?string $webhook_type = null,
+		#[\SensitiveParameter] ?array $options = null,
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"webhook_code" => $webhook_code
 		];
+
+		if ($webhook_type !== null) {
+			$params["webhook_type"] = $webhook_type;
+		}
+
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
 
 		return $this->api->post('sandbox/item/fire_webhook', $params);
 	}
@@ -97,6 +119,7 @@ final readonly class Sandbox extends AbstractResource
 	 * @param string|null $failure_description
 	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function simulateBankTransfer(
 		#[\SensitiveParameter] string $bank_transfer_id,

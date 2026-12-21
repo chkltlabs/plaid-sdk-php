@@ -11,6 +11,7 @@ final readonly class Categories extends AbstractResource
 	 *
 	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function list(): object
 	{

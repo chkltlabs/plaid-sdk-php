@@ -79,20 +79,42 @@ final readonly class Reports extends AbstractResource
 	/**
 	 * Get an Asset report.
 	 *
-	 * @param string $asset_report_token
+	 * @param string|null $asset_report_token
 	 * @param boolean $include_insights
 	 * @throws PlaidException
 	 * @return object
 	 */
 	public function getAssetReport(
-		#[\SensitiveParameter] string $asset_report_token,
+		#[\SensitiveParameter] ?string $asset_report_token = null,
 		bool $include_insights = false,
+		?bool $fast_report = null,
+		#[\SensitiveParameter] ?array $options = null,
+		#[\SensitiveParameter] ?string $user_token = null,
 	): object
 	{
 		$params = [
-			"asset_report_token" => $asset_report_token,
 			"include_insights" => $include_insights
 		];
+
+		if ($asset_report_token === null && $user_token === null) {
+			throw new \ChkltLabs\Plaid\Exceptions\InvalidRequestException('asset_report_token', 'asset_report/get');
+		}
+
+		if ($asset_report_token !== null) {
+			$params["asset_report_token"] = $asset_report_token;
+		}
+
+		if ($fast_report !== null) {
+			$params["fast_report"] = $fast_report;
+		}
+
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
+
+		if ($user_token !== null) {
+			$params["user_token"] = $user_token;
+		}
 
 		return $this->api->post('asset_report/get', $params);
 	}
@@ -100,15 +122,22 @@ final readonly class Reports extends AbstractResource
 	/**
 	 * Get an Asset report in PDF format.
 	 *
-	 * @param string $report_token
+	 * @param string $asset_report_token
 	 * @throws PlaidException
 	 * @return ResponseInterface
 	 */
-	public function getAssetReportPdf(#[\SensitiveParameter] string $asset_report_token): ResponseInterface
+	public function getAssetReportPdf(
+		#[\SensitiveParameter] string $asset_report_token,
+		#[\SensitiveParameter] ?array $options = null,
+	): ResponseInterface
 	{
 		$params = [
 			"asset_report_token" => $asset_report_token
 		];
+
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
 
 		return $this->api->postRaw('asset_report/pdf/get', $params);
 	}

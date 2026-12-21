@@ -17,6 +17,7 @@ final readonly class Plaid
 
 	public const API_VERSION = '2020-09-14';
 
+	public Generated\Api $api;
 	public Resources\Accounts $accounts;
 	public Resources\Auth $auth;
 	public Resources\BankTransfers $bank_transfers;
@@ -43,6 +44,7 @@ final readonly class Plaid
 	) {
 		$api = new ApiClient($clientId, $secret, $environment, $httpClient, $requestFactory, $streamFactory);
 
+		$this->api = new Generated\Api($api);
 		$this->accounts = new Resources\Accounts($api);
 		$this->auth = new Resources\Auth($api);
 		$this->bank_transfers = new Resources\BankTransfers($api);

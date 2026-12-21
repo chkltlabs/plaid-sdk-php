@@ -49,7 +49,19 @@ final class ApiClient
 	/** @return array{\stdClass, int} */
 	public function postWithStatus(string $path, #[\SensitiveParameter] array $params): array
 	{
-		$response = $this->postRaw($path, $params);
+		return $this->json('POST', $path, $params);
+	}
+
+	/** @return array{\stdClass, int} */
+	public function json(
+		string $method,
+		string $path,
+		#[\SensitiveParameter] ?array $body = null,
+		#[\SensitiveParameter] array $pathParams = [],
+		#[\SensitiveParameter] array $queryParams = [],
+		#[\SensitiveParameter] array $headerParams = [],
+	): array {
+		$response = $this->send($method, $path, $body, $pathParams, $queryParams, $headerParams);
 		$payload = $this->decode($response);
 		if ($payload === null) {
 			throw new InvalidResponseException($path, $response->getStatusCode());
@@ -60,18 +72,58 @@ final class ApiClient
 
 	public function postRaw(string $path, #[\SensitiveParameter] array $params): ResponseInterface
 	{
+		return $this->send('POST', $path, $params);
+	}
+
+	/**
+	 * @param array<string,string> $pathParams
+	 * @param array<string,string|null> $queryParams
+	 * @param array<string,string|bool|null> $headerParams
+	 */
+	public function send(
+		string $method,
+		string $path,
+		#[\SensitiveParameter] ?array $body = null,
+		#[\SensitiveParameter] array $pathParams = [],
+		#[\SensitiveParameter] array $queryParams = [],
+		#[\SensitiveParameter] array $headerParams = [],
+	): ResponseInterface {
+		// Keep the route template, never the substituted URL, in diagnostics.
+		$url = $this->environment->baseUrl() . $path;
+		foreach ($pathParams as $key => $value) {
+			if ($value === '' || $value === '.' || $value === '..') {
+				throw new InvalidRequestException($key, $path);
+			}
+			$url = \str_replace('{' . $key . '}', \rawurlencode($value), $url);
+		}
+		$query = \http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986);
+		if ($query !== '') {
+			$url .= '?' . $query;
+		}
+		foreach ($headerParams as $key => $value) {
+			if (\is_string($value) && !\preg_match('/\A[!-~]+\z/', $value)) {
+				throw new InvalidRequestException($key, $path);
+			}
+		}
 		try {
-			$body = \json_encode((object) $params, JSON_THROW_ON_ERROR);
+			$json = $body === null ? null : \json_encode((object) $body, JSON_THROW_ON_ERROR);
 		} catch (\JsonException) {
 			throw new InvalidRequestException('body', $path);
 		}
 
 		try {
 			$request = $this->requestFactory
-				->createRequest('POST', $this->environment->baseUrl() . $path)
-				->withHeader('Plaid-Version', Plaid::API_VERSION)
-				->withHeader('Content-Type', 'application/json')
-				->withBody($this->streamFactory->createStream($body));
+				->createRequest($method, $url)
+				->withHeader('Plaid-Version', Plaid::API_VERSION);
+			if ($json !== null) {
+				$request = $request->withHeader('Content-Type', 'application/json')
+					->withBody($this->streamFactory->createStream($json));
+			}
+			foreach ($headerParams as $key => $value) {
+				if ($value !== null) {
+					$request = $request->withHeader($key, \is_bool($value) ? ($value ? 'true' : 'false') : $value);
+				}
+			}
 
 			if ($path !== 'categories/get') {
 				$request = $request->withHeader('PLAID-CLIENT-ID', $this->clientId)

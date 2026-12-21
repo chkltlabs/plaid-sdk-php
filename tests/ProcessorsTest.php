@@ -74,7 +74,8 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
-		$this->assertEquals("/processor/dwolla/processor_token/create", $response->path);
+		$this->assertSame('dwolla', $response->params->processor);
+		$this->assertEquals("/processor/token/create", $response->path);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 	}

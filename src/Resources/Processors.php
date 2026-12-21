@@ -53,11 +53,18 @@ final readonly class Processors extends AbstractResource
 	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getBalance(#[\SensitiveParameter] string $processor_token): object
+	public function getBalance(
+		#[\SensitiveParameter] string $processor_token,
+		#[\SensitiveParameter] ?array $options = null,
+	): object
 	{
 		$params = [
 			"processor_token" => $processor_token
 		];
+
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
 
 		return $this->api->post('processor/balance/get', $params);
 	}
@@ -85,6 +92,7 @@ final readonly class Processors extends AbstractResource
 	 * @param string $account_id
 	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function createStripeToken(
 		#[\SensitiveParameter] string $access_token,
@@ -101,6 +109,7 @@ final readonly class Processors extends AbstractResource
 
 	/**
 	 * Create Dwolla token.
+	 * @deprecated Use createToken with processor "dwolla".
 	 *
 	 * @param string $access_token
 	 * @param string $account_id
@@ -112,11 +121,6 @@ final readonly class Processors extends AbstractResource
 		#[\SensitiveParameter] string $account_id,
 	): object
 	{
-		$params = [
-			"access_token" => $access_token,
-			"account_id" => $account_id
-		];
-
-		return $this->api->post('processor/dwolla/processor_token/create', $params);
+		return $this->createToken($access_token, $account_id, 'dwolla');
 	}
 }

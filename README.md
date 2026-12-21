@@ -6,7 +6,7 @@
 
 **Development branch.** This checkout contains the 3.0 implementation for review. The version badge shows the latest published package. For production on 2.x, see the [2.x README](https://github.com/chkltlabs/plaid-sdk-php/blob/448c53c644ff47a03c9a845187bb3474bc27ec2b/README.md).
 
-[Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
+[API guide](docs/api.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
 
 ## Try the development branch
 
@@ -54,6 +54,24 @@ $accounts = $plaid->accounts->list($accessToken)->accounts;
 
 For an existing Item, see [repair mode](docs/migration-to-3.0.md#repair-an-existing-item). For product-specific fields, see [advanced Link requests](docs/migration-to-3.0.md#migrate-advanced-link-options). Request builders return new instances. Chain `withWebhook()`, `withRedirectUri()`, `withAccountFilters()` or `withMultiItemLink()` and keep the result.
 
+## Call any published operation
+
+The [operation index](docs/operations.md) maps all 354 operations in the pinned Plaid specification to `$plaid->api` methods. Use named request factories for completion or pass a Plaid-shaped array. Both interfaces share your HTTP client, credentials and error handling.
+
+```php
+use ChkltLabs\Plaid\Generated\Model\TransactionsSyncRequest;
+
+$page = $plaid->api->transactionsSync(TransactionsSyncRequest::create(
+    access_token: $accessToken,
+    count: 100,
+));
+
+$status = $page->transactions_update_status;
+$accounts = $page->accounts;
+```
+
+See the [API guide](docs/api.md) for nested models, downloads, optional fields and access limits. The index marks hidden and deprecated operations. Existing resource shortcuts remain available below.
+
 ## HTTP configuration
 
 The constructor requires `Environment::Sandbox` or `Environment::Production`. Reuse a client for one environment and credential set. Create a fresh client after rotating credentials or switching tenants. Resolve clients inside workers and keep them out of serialized jobs.
@@ -78,7 +96,7 @@ Authenticated calls use `PLAID-CLIENT-ID` and `PLAID-SECRET` headers. Redact tho
 
 ## Results and errors
 
-[Link creation](src/Responses/LinkTokenResponse.php), [token exchange](src/Responses/ExchangeTokenResponse.php) and [transaction sync](src/Responses/TransactionSyncPage.php) return typed results. Read their readonly properties using Plaid field names. Call `raw()` for the full decoded object, including additional fields. Other JSON operations return objects. `reports->getAssetReportPdf()` returns the original PSR-7 response for streaming.
+[Link creation](src/Responses/LinkTokenResponse.php), [token exchange](src/Responses/ExchangeTokenResponse.php) and [transaction sync](src/Responses/TransactionSyncPage.php) return typed results. Read their readonly properties using Plaid field names. Call `raw()` for the full decoded object, including additional fields. Other shortcut JSON operations return objects. Generated JSON methods return named models. `reports->getAssetReportPdf()` returns the original PSR-7 response for streaming.
 
 ```php
 use ChkltLabs\Plaid\Exceptions\ApiException;
@@ -99,7 +117,7 @@ Pass `null` for the first cursor. Each call returns one page. Stage changes unti
 
 ## Resource reference
 
-All 15 resources are readonly properties. Follow a resource link for exact argument names, defaults and return types. Options use [Plaid's JSON field names](https://plaid.com/docs/api/). This SDK sends `Plaid-Version: 2020-09-14`.
+The 15 shortcut resources are readonly properties. Follow a resource link for exact argument names, defaults and return types. Options use [Plaid's JSON field names](https://plaid.com/docs/api/). This SDK sends `Plaid-Version: 2020-09-14`.
 
 | Property on `$plaid` | Methods |
 | --- | --- |
@@ -109,7 +127,7 @@ All 15 resources are readonly properties. Follow a resource link for exact argum
 | [`categories`](src/Resources/Categories.php) | `list` |
 | [`institutions`](src/Resources/Institutions.php) | `get`, `list`, `find` |
 | [`investments`](src/Resources/Investments.php) | `listHoldings`, `listTransactions` |
-| [`items`](src/Resources/Items.php) | `get`, `remove`, `createPublicToken`, `exchangeToken`, `rotateAccessToken`, `getIncome` |
+| [`items`](src/Resources/Items.php) | `get`, `remove`, `createPublicToken`, `exchangeToken`, `rotateAccessToken` |
 | [`liabilities`](src/Resources/Liabilities.php) | `list` |
 | [`payments`](src/Resources/Payments.php) | `createRecipient`, `getRecipient`, `listRecipients`, `create`, `createToken`, `get`, `list` |
 | [`processors`](src/Resources/Processors.php) | `createToken`, `getAuth`, `getBalance`, `getIdentity`, `createStripeToken`, `createDwollaToken` |
@@ -127,4 +145,4 @@ vendor/bin/phpunit
 vendor/bin/psalm --no-cache
 ```
 
-The suite uses synthetic data and fake transports. The [operation fixtures](tests/fixtures/operations.json) cover every resource method.
+The default suite uses synthetic data and fake transports. See [OpenAPI verification](docs/api.md#maintain-the-snapshot) and [opt-in Sandbox testing](docs/api.md#test-against-sandbox). The [operation fixtures](tests/fixtures/operations.json) cover every resource method.

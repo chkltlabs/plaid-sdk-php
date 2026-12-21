@@ -33,11 +33,13 @@ final class TypedResponseTest extends TestCase
 	public function test_sync_returns_one_page_including_unspecified_fields(): void
 	{
 		$client = $this->withResponses([new Response(200,
-			'{"added":[{"amount":0}],"modified":[],"removed":[{"transaction_id":"id"}],
+			'{"accounts":[],"transactions_update_status":"FUTURE","added":[{"amount":0}],"modified":[],"removed":[{"transaction_id":"id"}],
 			"has_more":true,"next_cursor":"0","request_id":"req","status":"NEW_ENUM_VALUE"}'
 		)]);
 		$page = $client->transactions->sync('token');
 		$this->assertTrue($page->has_more);
+		$this->assertSame('FUTURE', $page->transactions_update_status);
+		$this->assertSame([], $page->accounts);
 		$this->assertSame('0', $page->next_cursor);
 		$this->assertSame(0, $page->added[0]->amount);
 		$this->assertSame([], $page->modified);
@@ -49,12 +51,14 @@ final class TypedResponseTest extends TestCase
 
 	public static function invalidResults(): array
 	{
-		$sync = ['added' => [], 'removed' => [], 'modified' => [], 'has_more' => false, 'next_cursor' => 'next'];
+		$sync = ['accounts' => [], 'transactions_update_status' => 'NOT_READY', 'added' => [], 'removed' => [], 'modified' => [], 'has_more' => false, 'next_cursor' => 'next'];
 		return [
 			['link', ['link_token' => 'link']],
 			['link', ['link_token' => false, 'expiration' => 'date']],
 			['exchange', ['access_token' => 'token']],
 			['exchange', ['access_token' => [], 'item_id' => 'id']],
+			['sync', ['accounts' => [null]] + $sync],
+			['sync', ['transactions_update_status' => false] + $sync],
 			['sync', ['has_more' => 0] + $sync],
 			['sync', ['added' => [null]] + $sync],
 			['sync', ['removed' => (object) []] + $sync],

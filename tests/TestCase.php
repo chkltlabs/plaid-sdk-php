@@ -32,6 +32,7 @@ abstract class TestCase extends PHPUnitTestCase
 				'/link/token/create' => ['link_token' => 'link-test', 'expiration' => '2025-01-01T00:00:00Z'],
 				'/item/public_token/exchange' => ['access_token' => 'access-test', 'item_id' => 'item-test'],
 				'/transactions/sync' => [
+					'accounts' => [], 'transactions_update_status' => 'NOT_READY',
 					'added' => [], 'modified' => [], 'removed' => [], 'has_more' => false, 'next_cursor' => 'next',
 				],
 				default => [],
