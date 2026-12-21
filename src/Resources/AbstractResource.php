@@ -56,6 +56,9 @@ abstract class AbstractResource
 	 */
 	private $hostname;
 
+	// Serialized 2.0.0 resources predate strict response validation.
+	private bool $strictResponses = false;
+
 	/**
 	 * @param ClientInterface $httpClient
 	 * @param RequestFactoryInterface $requestFactory
@@ -72,7 +75,7 @@ abstract class AbstractResource
 		#[\SensitiveParameter] string $client_id,
 		#[\SensitiveParameter] string $client_secret,
 		string $hostname,
-		private bool $strictResponses = false)
+		bool $strictResponses = false)
 	{
 		$this->httpClient = $httpClient;
 		$this->requestFactory = $requestFactory;
@@ -80,6 +83,7 @@ abstract class AbstractResource
 		$this->client_id = $client_id;
 		$this->client_secret = $client_secret;
 		$this->hostname = $hostname;
+		$this->strictResponses = $strictResponses;
 	}
 
 	/**
