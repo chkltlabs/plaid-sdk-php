@@ -2,8 +2,12 @@
 
 namespace ChkltLabs\Plaid\Entities;
 
+use ChkltLabs\Plaid\Internal\RedactsDebugInfo;
+
 class AccountHolder
 {
+	use RedactsDebugInfo;
+
 	/**
 	 * Legal name of account holder.
 	 *
@@ -19,8 +23,8 @@ class AccountHolder
 	protected $email;
 
 	public function __construct(
-		string $legal_name,
-		?string $email = null
+		#[\SensitiveParameter] string $legal_name,
+		#[\SensitiveParameter] ?string $email = null
 	)
 	{
 		$this->legal_name = $legal_name;
@@ -31,7 +35,7 @@ class AccountHolder
 	{
 		return [
 			"legal_name" => $this->legal_name,
-			"email" => $this->email
+			"email_address" => $this->email
 		];
 	}
 }

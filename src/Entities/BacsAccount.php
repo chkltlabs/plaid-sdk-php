@@ -2,8 +2,12 @@
 
 namespace ChkltLabs\Plaid\Entities;
 
+use ChkltLabs\Plaid\Internal\RedactsDebugInfo;
+
 class BacsAccount
 {
+	use RedactsDebugInfo;
+
 	/**
 	 * Account number.
 	 *
@@ -19,8 +23,8 @@ class BacsAccount
 	protected $sort_code;
 
 	public function __construct(
-		string $account,
-		string $sort_code
+		#[\SensitiveParameter] string $account,
+		#[\SensitiveParameter] string $sort_code
 	)
 	{
 		$this->account = $account;

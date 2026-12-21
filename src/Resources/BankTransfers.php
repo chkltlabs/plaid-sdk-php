@@ -4,9 +4,9 @@ namespace ChkltLabs\Plaid\Resources;
 
 use DateTime;
 use ChkltLabs\Plaid\Entities\AccountHolder;
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class BankTransfers extends AbstractResource
+final readonly class BankTransfers extends AbstractResource
 {
 	/**
 	 * Create a new bank transfer.
@@ -24,23 +24,24 @@ class BankTransfers extends AbstractResource
 	 * @param string|null $custom_tag
 	 * @param array $metadata
 	 * @param string|null $origination_account_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function create(
-		string $access_token,
-		string $idempotency_key,
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] string $idempotency_key,
 		string $type,
-		string $account_id,
+		#[\SensitiveParameter] string $account_id,
 		string $network,
 		string $amount,
 		string $currency_code,
-		AccountHolder $account_holder,
-		string $description,
+		#[\SensitiveParameter] AccountHolder $account_holder,
+		#[\SensitiveParameter] string $description,
 		?string $ach_class = null,
-		?string $custom_tag = null,
-		array $metadata = [],
-		?string $origination_account_id = null): object
+		#[\SensitiveParameter] ?string $custom_tag = null,
+		#[\SensitiveParameter] array $metadata = [],
+		#[\SensitiveParameter] ?string $origination_account_id = null): object
 	{
 		$params = [
 			"access_token" => $access_token,
@@ -50,28 +51,24 @@ class BankTransfers extends AbstractResource
 			"network" => $network,
 			"amount" => $amount,
 			"iso_currency_code" => $currency_code,
-			"description" => \substr($description, 0, 8),
+			"description" => \substr($description, 0, 10),
 			"user" => $account_holder->toArray(),
-			"metadata" => $metadata ? (object) $metadata : null
+			"metadata" => $metadata !== [] ? (object) $metadata : null
 		];
 
-		if( $ach_class ){
+		if ($ach_class !== null) {
 			$params["ach_class"] = $ach_class;
 		}
 
-		if( $custom_tag ){
+		if ($custom_tag !== null) {
 			$params["custom_tag"] = $custom_tag;
 		}
 
-		if( $origination_account_id ){
+		if ($origination_account_id !== null) {
 			$params["origination_account_id"] = $origination_account_id;
 		}
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/create', $params);
 	}
 
 	/**
@@ -79,18 +76,15 @@ class BankTransfers extends AbstractResource
 	 *
 	 * @param string $bank_transfer_id
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
-	public function cancel(string $bank_transfer_id): object
+	public function cancel(#[\SensitiveParameter] string $bank_transfer_id): object
 	{
 		$params = [
 			"bank_transfer_id" => $bank_transfer_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/cancel",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/cancel', $params);
 	}
 
 	/**
@@ -98,18 +92,15 @@ class BankTransfers extends AbstractResource
 	 *
 	 * @param string $bank_transfer_id
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
-	public function get(string $bank_transfer_id): object
+	public function get(#[\SensitiveParameter] string $bank_transfer_id): object
 	{
 		$params = [
 			"bank_transfer_id" => $bank_transfer_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/get', $params);
 	}
 
 	/**
@@ -122,6 +113,7 @@ class BankTransfers extends AbstractResource
 	 * @param string|null $direction
 	 * @param string|null $origination_account_id
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function list(
 		?DateTime $start_date = null,
@@ -129,39 +121,35 @@ class BankTransfers extends AbstractResource
 		?int $count = null,
 		?int $offset = null,
 		?string $direction = null,
-		?string $origination_account_id = null): object
+		#[\SensitiveParameter] ?string $origination_account_id = null): object
 	{
 		$params = [];
 
-		if( $start_date ){
+		if ($start_date !== null) {
 			$params["start_date"] = $start_date->format("c");
 		}
 
-		if( $end_date ){
+		if ($end_date !== null) {
 			$params["end_date"] = $end_date->format("c");
 		}
 
-		if( $count ){
+		if ($count !== null) {
 			$params["count"] = $count;
 		}
 
-		if( $offset ){
+		if ($offset !== null) {
 			$params["offset"] = $offset;
 		}
 
-		if( $direction ){
+		if ($direction !== null) {
 			$params["direction"] = $direction;
 		}
 
-		if( $origination_account_id ){
+		if ($origination_account_id !== null) {
 			$params["origination_account_id"] = $origination_account_id;
 		}
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/list",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/list', $params);
 	}
 
 	/**
@@ -182,86 +170,78 @@ class BankTransfers extends AbstractResource
 	public function listEvents(
 		?DateTime $start_date = null,
 		?DateTime $end_date = null,
-		?string $bank_transfer_id = null,
-		?string $account_id = null,
+		#[\SensitiveParameter] ?string $bank_transfer_id = null,
+		#[\SensitiveParameter] ?string $account_id = null,
 		?string $bank_transfer_type = null,
 		array $event_type = [],
 		?int $count = null,
 		?int $offset = null,
 		?string $direction = null,
-		?string $origination_account_id = null): object
+		#[\SensitiveParameter] ?string $origination_account_id = null): object
 	{
 		$params = [];
 
-		if( $start_date ){
+		if ($start_date !== null) {
 			$params["start_date"] = $start_date->format("c");
 		}
 
-		if( $end_date ){
+		if ($end_date !== null) {
 			$params["end_date"] = $end_date->format("c");
 		}
 
-		if( $bank_transfer_id ){
+		if ($bank_transfer_id !== null) {
 			$params["bank_transfer_id"] = $bank_transfer_id;
 		}
 
-		if( $account_id ){
+		if ($account_id !== null) {
 			$params["account_id"] = $account_id;
 		}
 
-		if( $bank_transfer_type ){
+		if ($bank_transfer_type !== null) {
 			$params["bank_transfer_type"] = $bank_transfer_type;
 		}
 
-		if( $event_type ){
-			$params["event_type"] = $event_type;
+		if ($event_type !== []) {
+			$params["event_types"] = $event_type;
 		}
 
-		if( $count ){
+		if ($count !== null) {
 			$params["count"] = $count;
 		}
 
-		if( $offset ){
+		if ($offset !== null) {
 			$params["offset"] = $offset;
 		}
 
-		if( $direction ){
+		if ($direction !== null) {
 			$params["direction"] = $direction;
 		}
 
-		if( $origination_account_id ){
+		if ($origination_account_id !== null) {
 			$params["origination_account_id"] = $origination_account_id;
 		}
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/event/list",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/event/list', $params);
 	}
 
 	/**
 	 * Sync bank transfer events.
 	 *
-	 * @param string $after_id
+	 * @param int $after_id
 	 * @param integer|null $count
 	 * @return object
 	 */
-	public function syncEvents(string $after_id, ?int $count = null): object
+	public function syncEvents(#[\SensitiveParameter] int $after_id, ?int $count = null): object
 	{
 		$params = [
 			"after_id" => $after_id
 		];
 
-		if( $count ){
+		if ($count !== null) {
 			$params["count"] = $count;
 		}
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/event/sync",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/event/sync', $params);
 	}
 
 	/**
@@ -271,11 +251,14 @@ class BankTransfers extends AbstractResource
 	 * @param string $routing_number
 	 * @param string $account_type
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
 	public function migrateAccount(
-		string $account_number,
-		string $routing_number,
-		string $account_type): object
+		#[\SensitiveParameter] string $account_number,
+		#[\SensitiveParameter] string $routing_number,
+		string $account_type,
+		#[\SensitiveParameter] ?string $wire_routing_number = null,
+	): object
 	{
 		$params = [
 			"account_number" => $account_number,
@@ -283,11 +266,11 @@ class BankTransfers extends AbstractResource
 			"account_type" => $account_type
 		];
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/migrate_account",
-			$this->paramsWithClientCredentials($params)
-		);
+		if ($wire_routing_number !== null) {
+			$params["wire_routing_number"] = $wire_routing_number;
+		}
+
+		return $this->api->post('bank_transfer/migrate_account', $params);
 	}
 
 	/**
@@ -295,19 +278,16 @@ class BankTransfers extends AbstractResource
 	 *
 	 * @param string|null $origination_account_id
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
-	public function getOriginationAccountBalance(?string $origination_account_id = null): object
+	public function getOriginationAccountBalance(#[\SensitiveParameter] ?string $origination_account_id = null): object
 	{
 		$params = [];
 
-		if( $origination_account_id ){
+		if ($origination_account_id !== null) {
 			$params["origination_account_id"] = $origination_account_id;
 		}
 
-		return $this->sendRequest(
-			"post",
-			"bank_transfer/balance/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('bank_transfer/balance/get', $params);
 	}
 }

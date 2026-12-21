@@ -20,8 +20,6 @@ class SandboxTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/sandbox/public_token/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("institution_id", $response->params->institution_id);
 		$this->assertEquals(["product1", "product2"], $response->params->initial_products);
 		$this->assertEquals((object) [], $response->params->options);
@@ -35,8 +33,6 @@ class SandboxTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/sandbox/item/reset_login", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 	}
 
@@ -47,9 +43,7 @@ class SandboxTest extends TestCase
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
-		$this->assertEquals("/sandbox/item/reset_verification_status", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
+		$this->assertEquals("/sandbox/item/set_verification_status", $response->path);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 		$this->assertEquals("verification_status", $response->params->verification_status);
@@ -63,8 +57,6 @@ class SandboxTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/sandbox/item/fire_webhook", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("DEFAULT_UPDATE", $response->params->webhook_code);
 	}
@@ -82,8 +74,6 @@ class SandboxTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/sandbox/bank_transfer/simulate", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
 		$this->assertEquals("event_type", $response->params->event_type);
 		$this->assertEquals(

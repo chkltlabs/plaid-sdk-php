@@ -35,8 +35,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("idempotency_key", $response->params->idempotency_key);
 		$this->assertEquals("type", $response->params->type);
@@ -47,11 +45,11 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals(
 			(object) [
 				"legal_name" => "Test Name",
-				"email" => "test@example.com"
+				"email_address" => "test@example.com"
 			],
 			$response->params->user
 		);
-		$this->assertEquals("descript", $response->params->description);
+		$this->assertEquals("descriptio", $response->params->description);
 		$this->assertEquals("ach_class", $response->params->ach_class);
 		$this->assertEquals("custom_tag", $response->params->custom_tag);
 		$this->assertEquals((object) ["meta1" => "value1"], $response->params->metadata);
@@ -66,8 +64,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/cancel", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
 	}
 
@@ -79,8 +75,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
 	}
 
@@ -99,8 +93,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("2019-01-01T00:00:00+00:00", $response->params->start_date);
 		$this->assertEquals("2019-01-31T00:00:00+00:00", $response->params->end_date);
 		$this->assertEquals(100, $response->params->count);
@@ -128,8 +120,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/event/list", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("2019-01-01T00:00:00+00:00", $response->params->start_date);
 		$this->assertEquals("2019-01-31T00:00:00+00:00", $response->params->end_date);
 		$this->assertEquals("bank_transfer_id", $response->params->bank_transfer_id);
@@ -138,20 +128,19 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals(100, $response->params->count);
 		$this->assertEquals(500, $response->params->offset);
 		$this->assertEquals("asc", $response->params->direction);
+		$this->assertSame(["type1"], $response->params->event_types);
 		$this->assertEquals("origination_account_id", $response->params->origination_account_id);
 	}
 
 	public function test_sync_events(): void
 	{
-		$response = $this->getPlaidClient()->bank_transfers->syncEvents("after_id", 100);
+		$response = $this->getPlaidClient()->bank_transfers->syncEvents(0, 100);
 
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/event/sync", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
-		$this->assertEquals("after_id", $response->params->after_id);
+		$this->assertSame(0, $response->params->after_id);
 		$this->assertEquals(100, $response->params->count);
 	}
 
@@ -167,8 +156,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/migrate_account", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("account_number", $response->params->account_number);
 		$this->assertEquals("routing_number", $response->params->routing_number);
 		$this->assertEquals("account_type", $response->params->account_type);
@@ -182,8 +169,6 @@ class BankTransfersTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/bank_transfer/balance/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("origination_account_id", $response->params->origination_account_id);
 	}
 }

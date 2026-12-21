@@ -1,0 +1,38 @@
+name: Plaid upstream and Sandbox
+
+on:
+  schedule:
+    - cron: '17 10 * * 1'
+  workflow_dispatch:
+    inputs:
+      sandbox:
+        description: Create, exercise and remove a test Item in Plaid Sandbox
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ruby tools/openapi/generate.rb --upstream
+
+  sandbox:
+    if: github.event_name == 'workflow_dispatch' && inputs.sandbox && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, json
+          coverage: none
+      - run: composer install --prefer-dist --no-progress
+      - run: vendor/bin/phpunit tests/SandboxIntegrationTest.php --fail-on-skipped
+        env:
+          PLAID_SANDBOX_CLIENT_ID: ${{ secrets.PLAID_SANDBOX_CLIENT_ID }}
+          PLAID_SANDBOX_SECRET: ${{ secrets.PLAID_SANDBOX_SECRET }}
+          PLAID_RUN_SANDBOX: '1'

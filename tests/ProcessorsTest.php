@@ -17,8 +17,6 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/processor/token/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 		$this->assertEquals("processor", $response->params->processor);
@@ -32,8 +30,6 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/processor/auth/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("processor_token", $response->params->processor_token);
 	}
 
@@ -45,8 +41,6 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/processor/balance/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("processor_token", $response->params->processor_token);
 	}
 
@@ -58,8 +52,6 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/processor/identity/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("processor_token", $response->params->processor_token);
 	}
 
@@ -71,8 +63,6 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/processor/stripe/bank_account_token/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 	}
@@ -84,9 +74,8 @@ class ProcessorsTest extends TestCase
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
-		$this->assertEquals("/processor/dwolla/processor_token/create", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
+		$this->assertSame('dwolla', $response->params->processor);
+		$this->assertEquals("/processor/token/create", $response->path);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("account_id", $response->params->account_id);
 	}

@@ -3,78 +3,82 @@
 namespace ChkltLabs\Plaid\Resources;
 
 use ChkltLabs\Plaid\Entities\BacsAccount;
+use ChkltLabs\Plaid\Exceptions\InvalidRequestException;
 use ChkltLabs\Plaid\Entities\PaymentSchedule;
 use ChkltLabs\Plaid\Entities\RecipientAddress;
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Payments extends AbstractResource
+final readonly class Payments extends AbstractResource
 {
 	/**
 	 * Create a recipient request for payment initiation.
 	 *
 	 * @param string $name
-	 * @param BacsAccount|string $account Bacs account or IBAN.
+	 * @param mixed $account BacsAccount or IBAN string.
 	 * @param RecipientAddress|null $address
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function createRecipient(string $name, $account, ?RecipientAddress $address = null): object
+	public function createRecipient(
+		#[\SensitiveParameter] string $name,
+		#[\SensitiveParameter] $account,
+		#[\SensitiveParameter] ?RecipientAddress $address = null,
+	): object
 	{
 		$params = [
 			"name" => $name
 		];
 
-		if( $address ) {
+		if ($address !== null) {
 			$params["address"] = (object) $address->toArray();
 		}
 
-		if( \is_string($account) ){
+		if (\is_string($account)) {
 			$params["iban"] = $account;
-		}
-		else {
+		} elseif ($account instanceof BacsAccount) {
 			$params["bacs"] = $account->toArray();
+		} else {
+			throw new InvalidRequestException('account', 'payment_initiation/recipient/create');
 		}
 
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/recipient/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('payment_initiation/recipient/create', $params);
 	}
 
 	/**
 	 * Get a recipient request from a payment inititiation.
 	 *
 	 * @param string $recipient_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function getRecipient(string $recipient_id): object
+	public function getRecipient(#[\SensitiveParameter] string $recipient_id): object
 	{
 		$params = [
 			"recipient_id" => $recipient_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/recipient/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('payment_initiation/recipient/get', $params);
 	}
 
 	/**
 	 * List out all recipients for payment initiations.
 	 *
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function listRecipients(): object
+	public function listRecipients(?int $count = null, #[\SensitiveParameter] ?string $cursor = null): object
 	{
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/recipient/list",
-			$this->paramsWithClientCredentials()
-		);
+		$params = [];
+
+		if ($count !== null) {
+			$params["count"] = $count;
+		}
+
+		if ($cursor !== null) {
+			$params["cursor"] = $cursor;
+		}
+
+		return $this->api->post('payment_initiation/recipient/list', $params);
 	}
 
 	/**
@@ -85,10 +89,18 @@ class Payments extends AbstractResource
 	 * @param float $amount
 	 * @param string $currency
 	 * @param PaymentSchedule|null $payment_schedule
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function create(string $recipient_id, string $reference, float $amount, string $currency, ?PaymentSchedule $payment_schedule = null): object
+	public function create(
+		#[\SensitiveParameter] string $recipient_id,
+		#[\SensitiveParameter] string $reference,
+		float $amount,
+		string $currency,
+		?PaymentSchedule $payment_schedule = null,
+		#[\SensitiveParameter] ?array $options = null,
+		#[\SensitiveParameter] ?string $user_id = null,
+	): object
 	{
 		$params = [
 			"recipient_id" => $recipient_id,
@@ -99,7 +111,7 @@ class Payments extends AbstractResource
 			]
 		];
 
-		if( $payment_schedule ){
+		if ($payment_schedule !== null) {
 			$params["schedule"] = [
 				"interval" => $payment_schedule->getInterval(),
 				"interval_execution_day" => $payment_schedule->getIntervalExecutionDay(),
@@ -107,70 +119,62 @@ class Payments extends AbstractResource
 			];
 		}
 
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/payment/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		if ($options !== null) {
+			$params["options"] = (object) $options;
+		}
+
+		if ($user_id !== null) {
+			$params["user_id"] = $user_id;
+		}
+
+		return $this->api->post('payment_initiation/payment/create', $params);
 	}
 
 	/**
 	 * Create a payment token.
 	 *
 	 * @param string $payment_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
+	 * @deprecated Deprecated by Plaid.
 	 */
-	public function createToken(string $payment_id): object
+	public function createToken(#[\SensitiveParameter] string $payment_id): object
 	{
 		$params = [
 			"payment_id" => $payment_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/payment/token/create",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('payment_initiation/payment/token/create', $params);
 	}
 
 	/**
 	 * Get payment details.
 	 *
 	 * @param string $payment_id
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function get(string $payment_id): object
+	public function get(#[\SensitiveParameter] string $payment_id): object
 	{
 		$params = [
 			"payment_id" => $payment_id
 		];
 
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/payment/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('payment_initiation/payment/get', $params);
 	}
 
 	/**
 	 * List all payments.
 	 *
 	 * @param array $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function list(array $options = []): object
+	public function list(#[\SensitiveParameter] array $options = []): object
 	{
-		$params = [
-			"options" => (object) $options
-		];
-
-		return $this->sendRequest(
-			"post",
-			"payment_initiation/payment/list",
-			$this->paramsWithClientCredentials($params)
+		$params = \ChkltLabs\Plaid\Generated\Model\PaymentInitiationPaymentListRequest::body(
+			$options, 'payment_initiation/payment/list'
 		);
+		return $this->api->post('payment_initiation/payment/list', $params);
 	}
 }

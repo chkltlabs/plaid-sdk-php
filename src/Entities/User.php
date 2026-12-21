@@ -2,8 +2,12 @@
 
 namespace ChkltLabs\Plaid\Entities;
 
+use ChkltLabs\Plaid\Internal\RedactsDebugInfo;
+
 class User
 {
+	use RedactsDebugInfo;
+
 	/**
 	 * User ID
 	 *
@@ -54,13 +58,13 @@ class User
 	protected $date_of_birth;
 
 	public function __construct(
-		string $id,
-		?string $name = null,
-		?string $phone_number = null,
-		?string $phone_number_verified_time = null,
-		?string $email_address = null,
-		?string $ssn = null,
-		?string $date_of_birth = null
+		#[\SensitiveParameter] string $id,
+		#[\SensitiveParameter] ?string $name = null,
+		#[\SensitiveParameter] ?string $phone_number = null,
+		#[\SensitiveParameter] ?string $phone_number_verified_time = null,
+		#[\SensitiveParameter] ?string $email_address = null,
+		#[\SensitiveParameter] ?string $ssn = null,
+		#[\SensitiveParameter] ?string $date_of_birth = null
 	)
 	{
 		$this->id = $id;

@@ -23,8 +23,6 @@ class TransactionsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("2019-01-01", $response->params->start_date);
 		$this->assertEquals("2019-03-31", $response->params->end_date);
@@ -39,8 +37,6 @@ class TransactionsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/refresh", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 	}
 
@@ -48,14 +44,12 @@ class TransactionsTest extends TestCase
 	{
 		$response = $this->getPlaidClient()->transactions->sync(
 			"access_token"
-		);
+		)->raw();
 
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/sync", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals((object) [], $response->params->options);
 	}
@@ -65,14 +59,12 @@ class TransactionsTest extends TestCase
 		$response = $this->getPlaidClient()->transactions->sync(
 			"access_token",
 			"last_cursor_123",
-		);
+		)->raw();
 
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/sync", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("last_cursor_123", $response->params->cursor);
 		$this->assertEquals((object) [], $response->params->options);
@@ -85,14 +77,12 @@ class TransactionsTest extends TestCase
 			"last_cursor_123",
 			100,
 			["include_personal_finance_category" => true],
-		);
+		)->raw();
 
 		$this->assertEquals("POST", $response->method);
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/sync", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals("last_cursor_123", $response->params->cursor);
 		$this->assertEquals(100, $response->params->count);
@@ -111,8 +101,6 @@ class TransactionsTest extends TestCase
 		$this->assertEquals("2020-09-14", $response->version);
 		$this->assertEquals("application/json", $response->content);
 		$this->assertEquals("/transactions/recurring/get", $response->path);
-		$this->assertEquals("client_id", $response->params->client_id);
-		$this->assertEquals("secret", $response->params->secret);
 		$this->assertEquals("access_token", $response->params->access_token);
 		$this->assertEquals(["acct_123", "acct_456"], $response->params->account_ids);
 		$this->assertEquals((object) ["option1" => "value1"], $response->params->options);

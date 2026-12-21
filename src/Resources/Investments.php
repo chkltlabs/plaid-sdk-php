@@ -3,30 +3,29 @@
 namespace ChkltLabs\Plaid\Resources;
 
 use DateTime;
-use ChkltLabs\Plaid\PlaidRequestException;
+use ChkltLabs\Plaid\PlaidException;
 
-class Investments extends AbstractResource
+final readonly class Investments extends AbstractResource
 {
 	/**
 	 * Get investment holdings.
 	 *
 	 * @param string $access_token
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function listHoldings(string $access_token, array $options = []): object
+	public function listHoldings(
+		#[\SensitiveParameter] string $access_token,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"investments/holdings/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('investments/holdings/get', $params);
 	}
 
 	/**
@@ -36,10 +35,15 @@ class Investments extends AbstractResource
 	 * @param DateTime $start_date
 	 * @param DateTime $end_date
 	 * @param array<string,mixed> $options
-	 * @throws PlaidRequestException
+	 * @throws PlaidException
 	 * @return object
 	 */
-	public function listTransactions(string $access_token, DateTime $start_date, DateTime $end_date, array $options = []): object
+	public function listTransactions(
+		#[\SensitiveParameter] string $access_token,
+		DateTime $start_date,
+		DateTime $end_date,
+		#[\SensitiveParameter] array $options = [],
+	): object
 	{
 		$params = [
 			"access_token" => $access_token,
@@ -48,10 +52,6 @@ class Investments extends AbstractResource
 			"options" => (object) $options
 		];
 
-		return $this->sendRequest(
-			"post",
-			"investments/transactions/get",
-			$this->paramsWithClientCredentials($params)
-		);
+		return $this->api->post('investments/transactions/get', $params);
 	}
 }

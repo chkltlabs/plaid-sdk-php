@@ -33,7 +33,7 @@ class AccountFilters
 	 */
 	protected function setFilter(string $type, array $subtypes): void
 	{
-		if( empty($subtypes) ){
+		if ($subtypes === []){
 			return;
 		}
 
