@@ -45,7 +45,7 @@ composer require chkltlabs/plaid-sdk-php
 Instantiate the Plaid client class with your credentials.
 
 ```php
-$client = new \ChkltLabs\Plaid\Plaid("your-client-id", "your-secret", "environment");
+$plaid = new \ChkltLabs\Plaid\Plaid($clientId, $secret, "sandbox");
 ```
 
 ### Environments
@@ -57,6 +57,27 @@ Possible environments:
 * production
 * development
 * sandbox
+
+### HTTP transport
+
+For new integrations, disable redirects and set both connection and total timeouts. If your application already has a configured PSR-18 client such as Guzzle, pass that instance to `setHttpClient()`. The SDK uses the client as supplied.
+
+```php
+$plaid->setHttpClient($guzzle);
+```
+
+For the bundled Shuttle client, opt in to a five-second connection limit and a twenty-second total limit. A redirect reaches the SDK as an HTTP error. Both limits are configurable in whole seconds for endpoints that need more time.
+
+```php
+use ChkltLabs\Plaid\Plaid;
+
+$plaid = new Plaid($clientId, $secret, "sandbox");
+$plaid->setHttpClient(Plaid::createNonRedirectingClient(connectTimeout: 5, timeout: 20));
+```
+
+For compatibility, omitting `setHttpClient()` retains Shuttle's defaults. The version locked here follows up to ten redirects and has a 120-second connection timeout with no overall limit.
+
+Each client reuses resource instances. Replacing the HTTP client or either factory clears that cache. Fetch the resource again after reconfiguration because previously held references keep their original dependencies. Each method call still makes a fresh request.
 
 ### Options
 
@@ -242,31 +263,24 @@ $holdings = $plaid->investments->listHoldings($access_token);
 
 Resource: `tokens`
 
-Reference: https://plaid.com/docs/api/tokens/
-
-Methods:
+Use named arguments for [Link token creation](https://plaid.com/docs/api/link/#linktokencreate) to skip unused options. Existing positional calls still work. See [Tokens::create](src/Resources/Tokens.php) for the full parameter list.
 
 ```php
-create(string $client_name,
-	string $language,
-	array $country_codes,
-	User $user,
-	array $products = [],
-	?string $webhook = null,
-	?string $link_customization_name = null,
-	?AccountFilters $account_filters = null,
-	?string $access_token = null,
-	?string $redirect_url = null,
-	?string $android_package_name = null,
-	?string $payment_id = null): object
+use ChkltLabs\Plaid\Entities\User;
+
+$token = $plaid->tokens->create(
+	client_name: $clientName,
+	language: "en",
+	country_codes: ["US", "CA"],
+	user: new User($userId),
+	products: ["transactions"],
+	enable_multi_item_link: false,
+);
+
+$details = $plaid->tokens->get($token->link_token);
 ```
 
-`get(string $link_token): object`
-
-Example:
-```php
-$token = $plaid->tokens->create($client_name, $language, ["US","CA"], $user_id);
-```
+An explicit `false` is sent to Plaid. Omit the argument or pass `null` to leave it out. Empty product lists remain omitted for update mode.
 
 ### Liabilities
 
@@ -455,4 +469,28 @@ $payment_schedule = new ChkltLabs\Plaid\Entities\PaymnentSchedule(
 
 ## Errors
 
-All unsuccessfull (non 2xx) responses will throw a `PlaidRequestException`. The full response object is available via the `getResponse()` method.
+Non-2xx responses raise `PlaidRequestException`. Its code is the HTTP status. `getResponse()` returns the decoded error object when available. Use [Plaid error codes](https://plaid.com/docs/errors/) to decide how the application should respond. Display messages can change.
+
+The SDK sends [client credentials](https://plaid.com/docs/api/#api-access) in JSON bodies. Disable body capture in HTTP middleware and tracing tools. Requests and responses can also contain access tokens and personal data. Avoid logging raw exceptions, traces, messages, or payloads.
+
+```php
+try {
+	$item = $plaid->items->get($accessToken);
+} catch (\ChkltLabs\Plaid\PlaidRequestException $e) {
+	$logger->warning("Plaid request failed", $e->getLogContext());
+	// Dispatch to your application's error handler.
+	$handlePlaidError($e->getResponse()?->error_code, $e->getCode());
+}
+```
+
+`getLogContext()` includes the HTTP status and, when present and well formed, `error_type`, `error_code`, and `request_id`. Transport exceptions may retain the entire request and should be handled separately.
+
+### JSON response validation
+
+Malformed JSON raises `UnexpectedValueException`. The default behavior casts valid JSON to an object, so a top-level `null` becomes an empty object. To reject `null`, arrays, and scalars on successful JSON responses, enable strict validation when constructing the client.
+
+```php
+$plaid = new \ChkltLabs\Plaid\Plaid($clientId, $secret, "sandbox", strictResponses: true);
+```
+
+Strict validation accepts an empty JSON object and leaves raw PDF responses unchanged.

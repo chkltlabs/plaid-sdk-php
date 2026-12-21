@@ -20,14 +20,44 @@ use UnexpectedValueException;
  */
 class AbstractResourceTest extends TestCase
 {
+	public function test_json_null_retains_legacy_object_return_type(): void
+	{
+		$plaid = new Plaid("client_id", "secret");
+		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([new Response(200, "null")])));
+
+		$this->assertEquals(new \stdClass, $plaid->items->get("access_token"));
+	}
+
+	public function test_strict_mode_distinguishes_empty_object_from_json_null(): void
+	{
+		$plaid = new Plaid("client_id", "secret", strictResponses: true);
+		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([
+			new Response(200, "{}"),
+			new Response(200, "null"),
+		])));
+
+		$this->assertEquals(new \stdClass, $plaid->items->get("access_token"));
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage("Expected a JSON object from Plaid");
+		$plaid->items->get("access_token");
+	}
+
+	public function test_strict_mode_does_not_decode_binary_responses(): void
+	{
+		$plaid = new Plaid("client_id", "secret", strictResponses: true);
+		$pdf = new Response(200, "%PDF-1.7");
+		$plaid->setHttpClient(new Shuttle(handler: new MockHandler([$pdf])));
+
+		$this->assertSame($pdf, $plaid->reports->getAssetReportPdf("report_token"));
+	}
+
 	public function test_build_request_with_no_params_sends_empty_object_in_body(): void
 	{
 		$itemsResource = $this->getPlaidClient()->items;
 
 		$reflectionClass = new \ReflectionClass($itemsResource);
 
-        $method = $reflectionClass->getMethod("buildRequest");
-		$method->setAccessible(true);
+		$method = $reflectionClass->getMethod("buildRequest");
 
 		$request = $method->invokeArgs($itemsResource, ["post", "/endpoint"]);
 

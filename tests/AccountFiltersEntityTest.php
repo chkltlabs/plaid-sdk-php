@@ -32,7 +32,6 @@ class AccountFiltersEntityTest extends TestCase
 
 		$reflectionClass = new ReflectionClass($accountFilters);
 		$reflectionMethod = $reflectionClass->getMethod("setFilter");
-		$reflectionMethod->setAccessible(true);
 
 		$reflectionMethod->invokeArgs($accountFilters, ["loan", []]);
 
