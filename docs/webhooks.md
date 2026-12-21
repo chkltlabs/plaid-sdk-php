@@ -112,7 +112,7 @@ Route::post('/webhooks/plaid', function (Request $request, Plaid $plaid) {
 
 ### Retries and duplicates
 
-- [Plaid’s delivery rules](https://plaid.com/docs/api/webhooks/) allow ten seconds for acknowledgement. The SDK’s general HTTP timeout is longer. For cold key lookups consider a dedicated client with `Plaid::createNonRedirectingClient(connectTimeout: 2, timeout: 5)`.
+- [Plaid’s delivery rules](https://plaid.com/docs/api/webhooks/) allow ten seconds for acknowledgement. Bundled verification lookups use a two-second connection timeout and five-second total timeout. Set `verificationTimeout` in the Plaid constructor to tune the total. Injected clients keep their own settings. Direct key API calls still use the normal transport.
 - Return a 2xx response after durable acceptance or an intentional no-op. Use a retryable failure such as 503 for temporary key service or queue outages. Most 4xx responses stop retries. Monitor rejected deliveries without retaining sensitive content.
 - Verification does not enforce exactly-once processing. Notifications can be repeated or arrive out of order. Avoid dropping events solely because their JSON is identical. Two legitimate updates can carry the same fields.
 - For transaction sync, serialize work per Item and read from the last committed cursor. Apply changes idempotently by transaction ID and commit the final cursor with them. If another notification arrives during a sync, keep a pending job or flag for a follow-up pass. See [pagination and recovery](migration-to-3.0.md#read-results).
@@ -131,3 +131,15 @@ $plaid->sandbox->fireWebhook(
 ```
 
 Confirm receipt, verification and queue persistence at your endpoint. A successful trigger alone does not establish receipt. The [offline tests](../tests/WebhookVerificationTest.php) use [synthetic fixtures](../tests/fixtures/webhooks) and ephemeral signing keys. Run `vendor/bin/phpunit --filter WebhookVerificationTest` and the [OpenAPI checks](api.md#maintain-the-snapshot) without Sandbox credentials.
+
+## Reconcile missed deliveries
+
+The [beta history API](https://plaid.com/docs/api/webhooks/) retains seven days. The iterator follows cursors even across short pages. Filter with `statuses`, `types`, `codes` and `itemIds`. Set `maxPages` for a smaller work budget.
+
+```php
+foreach ($plaid->webhooks->history(since: new DateTimeImmutable('-24 hours'), statuses: ['FAILED']) as $record) {
+    $record->reconcile($router, $store);
+}
+```
+
+These records come from the authenticated history API. Keep using verification for HTTP deliveries. Inspect `$record->delivery` for delivery metadata and `$record->event` for the typed payload. The optional [DeliveryStore](../src/Webhooks/DeliveryStore.php) checks the message ID and marks it only after successful handling. Unhandled and previously processed records return false. Serialize concurrent reconciliation jobs or use transactional idempotency in your handler. A crash between handling and recording can cause repeats. Poll product data for longer outages.

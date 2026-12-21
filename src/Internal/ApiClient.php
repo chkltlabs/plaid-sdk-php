@@ -20,6 +20,8 @@ final class ApiClient
 {
 	use PrivateState;
 
+	private ?self $verificationClient = null;
+	private readonly bool $injected;
 	private ?WebhookVerifier $webhookVerifier = null;
 	private readonly RequestFactoryInterface $requestFactory;
 	private readonly StreamFactoryInterface $streamFactory;
@@ -31,7 +33,12 @@ final class ApiClient
 		private ?ClientInterface $httpClient,
 		?RequestFactoryInterface $requestFactory,
 		?StreamFactoryInterface $streamFactory,
+		private readonly int $verificationTimeout = 5,
 	) {
+		$this->injected = $httpClient !== null;
+		if ($verificationTimeout < 1) {
+			throw new InvalidRequestException('verificationTimeout');
+		}
 		foreach (['clientId' => $clientId, 'secret' => $secret] as $field => $value) {
 			if (!\preg_match('/\A[!-~]+\z/', $value)) {
 				throw new InvalidRequestException($field);
@@ -40,6 +47,23 @@ final class ApiClient
 
 		$this->requestFactory = $requestFactory ?? new RequestFactory;
 		$this->streamFactory = $streamFactory ?? new StreamFactory;
+	}
+
+	public function environment(): Environment
+	{
+		return $this->environment;
+	}
+
+	public function verificationClient(): self
+	{
+		if ($this->injected) {
+			return $this;
+		}
+		return $this->verificationClient ??= new self(
+			$this->clientId, $this->secret, $this->environment,
+			Plaid::createNonRedirectingClient(\min(2, $this->verificationTimeout), $this->verificationTimeout),
+			$this->requestFactory, $this->streamFactory,
+		);
 	}
 
 	public function webhookVerifier(): WebhookVerifier

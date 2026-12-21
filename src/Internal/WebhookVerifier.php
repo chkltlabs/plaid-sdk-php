@@ -5,7 +5,6 @@ namespace ChkltLabs\Plaid\Internal;
 use ChkltLabs\Plaid\Environment;
 use ChkltLabs\Plaid\Exceptions\ApiException;
 use ChkltLabs\Plaid\Exceptions\WebhookVerificationException;
-use ChkltLabs\Plaid\Resources\Webhooks;
 use ChkltLabs\Plaid\Webhooks\Webhook;
 use Composer\InstalledVersions;
 use Firebase\JWT\JWK;
@@ -28,7 +27,7 @@ final class WebhookVerifier
 	}
 
 	public function verify(
-		Webhooks $webhooks,
+		ApiClient $client,
 		#[\SensitiveParameter] string $body,
 		#[\SensitiveParameter] string $signature,
 		#[\SensitiveParameter] ?CacheInterface $cache,
@@ -43,7 +42,7 @@ final class WebhookVerifier
 		$kid = $this->keyId($signature);
 		$id = \hash('sha256', $this->namespace . ':' . $kid);
 		$entry = $this->cached($id, $cache);
-		$key = $entry['key'] ?? $this->fetch($webhooks, $kid);
+		$key = $entry['key'] ?? $this->fetch($client, $kid);
 		$this->authenticate($body, $signature, $key, $kid);
 		if ($entry === null) {
 			$entry = ['expires' => \time() + self::KEY_TTL, 'key' => $key];
@@ -106,10 +105,10 @@ final class WebhookVerifier
 		return ['expires' => $entry['expires'], 'key' => $entry['key']];
 	}
 
-	private function fetch(Webhooks $webhooks, string $kid): array
+	private function fetch(ApiClient $client, string $kid): array
 	{
 		try {
-			$key = $webhooks->getVerificationKey($kid)->key ?? null;
+			$key = $client->verificationClient()->post('webhook_verification_key/get', ['key_id' => $kid])->key ?? null;
 		} catch (ApiException $error) {
 			if (\in_array($error->httpStatus(), [400, 404], true)) {
 				throw new WebhookVerificationException();
