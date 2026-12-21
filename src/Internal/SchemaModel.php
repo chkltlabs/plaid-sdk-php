@@ -3,6 +3,8 @@
 namespace ChkltLabs\Plaid\Internal;
 
 use ChkltLabs\Plaid\Exceptions\InvalidRequestException;
+use ChkltLabs\Plaid\Generated\RequestRules;
+use ChkltLabs\Plaid\RequestValidator;
 use ChkltLabs\Plaid\Exceptions\InvalidResponseException;
 
 /** Shared implementation for generated models. Only schema constants select classes. */
@@ -89,6 +91,36 @@ abstract readonly class SchemaModel
 	final public static function fromResponse(#[\SensitiveParameter] \stdClass $payload, string $operation, int $status): static
 	{
 		return new static($payload, $operation, $status, $payload->request_id ?? null);
+	}
+
+	/** @internal Additional constraints on an already normalized request. */
+	final public static function validateConstraints(#[\SensitiveParameter] array $fields, string $path, string $prefix = ''): void
+	{
+		$rules = RequestRules::FIELDS[static::class] ?? [];
+		foreach (static::FIELDS as $key => $type) {
+			$value = $fields[$key] ?? null;
+			if ($value === null) {
+				continue;
+			}
+			$field = $prefix . $key;
+			RequestValidator::field($value, $rules[$key] ?? [], $field, $path);
+			$type = \ltrim($type, '?');
+			$list = \str_starts_with($type, 'list:');
+			$name = $list ? \ltrim(\substr($type, 5), '?') : $type;
+			if (\in_array($name, ['string', 'int', 'float', 'bool', 'object', 'mixed'], true)) {
+				continue;
+			}
+			/** @var class-string<SchemaModel> $model */
+			$model = 'ChkltLabs\\Plaid\\Generated\\Model\\' . $name;
+			foreach ($list ? $value : [$value] as $index => $record) {
+				if (!$record instanceof \stdClass) {
+					continue;
+				}
+				$variant = $model::DISCRIMINATOR;
+				$nested = $variant === '' ? $model : $model::VARIANTS[$record->{$variant}];
+				$nested::validateConstraints((array) $record, $path, $field . ($list ? ".{$index}." : '.'));
+			}
+		}
 	}
 
 	final public function raw(): \stdClass
