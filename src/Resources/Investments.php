@@ -7,6 +7,22 @@ use ChkltLabs\Plaid\PlaidException;
 
 final readonly class Investments extends AbstractResource
 {
+	/** @return \Generator<int, \stdClass> */
+	public function iterateTransactions(
+		#[\SensitiveParameter] string $accessToken,
+		\DateTimeInterface $startDate,
+		\DateTimeInterface $endDate,
+		#[\SensitiveParameter] array $options = [],
+		int $maxPages = 1000,
+	): \Generator
+	{
+		$pagination = new \ChkltLabs\Plaid\Pagination(new \ChkltLabs\Plaid\Generated\Api($this->api));
+		return $pagination->iterate('investmentsTransactionsGet', [
+			'access_token' => $accessToken, 'start_date' => $startDate->format('Y-m-d'),
+			'end_date' => $endDate->format('Y-m-d'), 'options' => $options,
+		], $maxPages);
+	}
+
 	/**
 	 * Get investment holdings.
 	 *

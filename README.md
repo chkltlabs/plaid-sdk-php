@@ -6,14 +6,14 @@
 
 **Development branch.** This branch targets 3.1. See the [3.0.0 release](https://github.com/chkltlabs/plaid-sdk-php/tree/3.0.0) for the published SDK. For production on 2.x, see the [2.x README](https://github.com/chkltlabs/plaid-sdk-php/blob/448c53c644ff47a03c9a845187bb3474bc27ec2b/README.md).
 
-[API guide](docs/api.md) · [Webhook guide](docs/webhooks.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
+[API guide](docs/api.md) · [Webhook guide](docs/webhooks.md) · [Sync and pagination](docs/synchronization.md) · [Operation index](docs/operations.md) · [Migration from 2.1](docs/migration-to-3.0.md) · [Release plan](docs/3.0-release-plan.md) · [Earlier 1.x migration](UPGRADE.md) · [Plaid API reference](https://plaid.com/docs/api/)
 
 ## Try the development branch
 
 Use PHP 8.2 or newer with `ext-curl`, `ext-json` and Composer. Inside this checkout run `composer install`. To try the branch from a separate test application before the 3.1 tag, run
 
 ```bash
-composer require 'chkltlabs/plaid-sdk-php:dev-codex/webhooks-3-1'
+composer require 'chkltlabs/plaid-sdk-php:dev-codex/sync-3-1'
 ```
 
 ## Create a Link token

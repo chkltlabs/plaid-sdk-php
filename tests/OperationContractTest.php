@@ -34,12 +34,18 @@ final class OperationContractTest extends TestCase
 		$operations = [];
 		foreach ((new ReflectionClass(Plaid::class))->getProperties() as $property) {
 			$this->assertTrue($property->isReadOnly());
-			if ($property->name === 'api') {
+			if (\in_array($property->name, ['api', 'pagination'], true)) {
 				continue;
 			}
 			$class = new ReflectionClass($property->getType()->getName());
 			foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
 				// 3.1 helpers have separate workflow tests.
+				if (\in_array($property->name . '.' . $method->name, [
+					'transactions.syncAll', 'transactions.syncPages', 'transactions.iterate',
+					'investments.iterateTransactions', 'institutions.iterate', 'payments.iterate', 'bank_transfers.iterate',
+				], true)) {
+					continue;
+				}
 				if ($property->name === 'webhooks' && \in_array($method->name, ['verify', 'verifyRequest', 'history'], true)) {
 					continue;
 				}

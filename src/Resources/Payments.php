@@ -10,6 +10,13 @@ use ChkltLabs\Plaid\PlaidException;
 
 final readonly class Payments extends AbstractResource
 {
+	/** @return \Generator<int, \stdClass> */
+	public function iterate(#[\SensitiveParameter] array $request = [], int $maxPages = 1000): \Generator
+	{
+		$pagination = new \ChkltLabs\Plaid\Pagination(new \ChkltLabs\Plaid\Generated\Api($this->api));
+		return $pagination->iterate('paymentInitiationPaymentList', $request, $maxPages);
+	}
+
 	/**
 	 * Create a recipient request for payment initiation.
 	 *
